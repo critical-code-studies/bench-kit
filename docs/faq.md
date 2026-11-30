@@ -79,6 +79,14 @@ Commit the new pointer with the files the tool changed. The kit's `CHANGELOG.md`
 
 Two tools, run from the repository's folder. `node research/kit/tools/test.js` runs the kit's tests in the bench's own page, in headless Chrome, so they check the kit with the bench's settings and versions. `node research/kit/tools/views.js` opens each view in turn and fails on one that throws, draws nothing or could not load; with `--kit ../bench-kit` it tries another copy of the kit without changing the bench.
 
+### Can a bench word its own citation for a version?
+
+Yes. Versions ▸ This version shows “Cite this version”, which the kit builds from the version's label, date and authors. `version.cite` in `js/config.js` gives the bench's own line: a text with `{label}`, `{date}`, `{authors}`, `{url}` or `{accessed}` in it, or a function of the version that returns one, so that each version can be cited in its own form. `*…*` is set in italics; where the setting gives nothing for a version, the kit's line is shown.
+
+### Can a bench put its own links in the menus?
+
+Yes. `menus.links: { versions: [{ label, text, href }], file: […] }` puts the bench's own files or pages at the foot of Versions ▾ or File ▾, after a rule, each opened in a new tab. The Kuki bench lists its typeset PDF that way.
+
 ### Why does a link to my bench show no picture when I post it?
 
 A site that shows a card for a link (LinkedIn, Slack, Mastodon, Bluesky, X) reads tags in the page's HTML, and a bench has them once its release tool has written them. Set `base` in `js/config.js` to the address the bench is published at, give `about.card` a `description` and an `image` (a PNG or JPEG in the bench, 1200 × 630), and run the release tool; without an image the kit's own picture is used. Sites keep a card for days: LinkedIn's Post Inspector (linkedin.com/post-inspector) reads a link again. The README's section "A bench's preview card" has the fields.
@@ -130,6 +138,14 @@ As exact as the bench's data. Melville's lines are measured or, where marked, es
 ### Can I send someone a passage with its page?
 
 Yes. With a passage's highlight link held, **Share highlight** makes a picture of the page with the place marked and the passage beside it, with the bench's citation and the image's credit. Copy link gives a link that opens the bench with the same highlight held; Email… starts a message with the picture and the passage; Download PNG and Copy PNG give the picture. **Share page** copies a link to the page as it is set.
+
+### Where are a text's footnotes in Book?
+
+At each call in the text there is a raised number. With one text open and room on the page, each note sits beside the text, level with its number; a note longer than eight lines is cut short, with **more** to open it. Without room (a narrow window, or two texts in Compare), a click on the number shows the note. **Notes** in the toolbar, with an eye, puts the numbers and the notes away and brings them back.
+
+### How do I go to a page?
+
+Type its number in the **Page** box in Book's toolbar and press Return (`81`, `p. 81` and `page 81` name the same page). The box shows the page being read as you scroll. A link can name the page as well: `?v=…&tab=book&page=81`.
 
 ### Can I change the highlight's colour, or turn it off?
 

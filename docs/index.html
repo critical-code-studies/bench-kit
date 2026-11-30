@@ -265,11 +265,11 @@
       </div>
       <div class="stats" aria-label="bench-kit in figures">
         <div><b data-kit-version>1.9.15</b><span>Current release</span></div>
-        <div><b>217</b><span>Releases since 11 October 2026</span></div>
+        <div><b>224</b><span>Releases since 11 October 2026</span></div>
         <div><b>59</b><span>JavaScript modules</span></div>
-        <div><b>26,398</b><span>Lines of JavaScript</span></div>
+        <div><b>26,663</b><span>Lines of JavaScript</span></div>
         <div><b>6</b><span>Repositories its CI tests on each push</span></div>
-        <div><b>821</b><span>Kit tests passed in bench-template</span></div>
+        <div><b>854</b><span>Kit tests passed in bench-template</span></div>
       </div>
     </div>
   </section>
@@ -284,7 +284,7 @@
         <div class="card"><h3>Read</h3><p>Each version's files as held, with search, highlighting, a citation for any line or range, a reading edition, and export to Word and Markdown.</p></div>
         <div class="card"><h3>Collate</h3><p>Two versions as text, routine by routine, or definition by definition where both are Lisp.</p></div>
         <div class="card"><h3>Genealogy</h3><p>A stemma of the versions, and flows and trees of what each keeps from its parent, moves, edits or drops.</p></div>
-        <div class="card"><h3>Book</h3><p>A text whose reader gives its structure (TEI, say) set as pages beside their images, with a slider through the stages of revision, and highlight links between the words and their places on the page (section 06).</p></div>
+        <div class="card"><h3>Book</h3><p>A text whose reader gives its structure (TEI, say) set as pages beside their images, with a slider through the stages of revision, highlight links between the words and their places on the page, a text’s footnotes beside it, and a box to go to a page (section 06).</p></div>
         <div class="card"><h3>Annotation</h3><p>Through a private Hypothesis group, with replies and reactions; an annotation shows as a ghost on the matching lines of other versions.</p></div>
         <div class="card"><h3>Paratexts</h3><p>Scans, documents and recordings in a private GitHub repository, catalogued in Dublin Core and arranged in collections and sequences.</p></div>
         <div class="card"><h3>Implementations</h3><p>A catalogue of a program's copies, ports and reimplementations, drawn as a tree with the evidence for each line of descent.</p></div>
@@ -450,6 +450,7 @@
       <p>Book (<code>book.js</code>) sets a version's text as pages beside their images. A <b>highlight link</b> ties words of the text to their place on the page's image: the words under the pointer are lit on the image, a place on the image lights its words, and a click on either holds both until the next click. Text selected lights every place it runs over. A bench sets the links' colour (<code>doc.linkColor</code>); a reader can choose their own, or turn the links off, in Settings ▸ Book.</p>
       <p>The places come from the bench's data, in one of three forms. A document that gives the boxes its revisions are written in (<code>doc.zones</code>) ties each revision to its box. A page break that gives its lines (<code>pb.lines</code>) ties each line of the text to a band on the image, as the Melville bench does for the manuscript of <i>Billy Budd</i>. For a text whose lines are not the page's, such as a translation read beside its source, a support file gives each page's passages (<code>doc.regions</code>): the boxes a passage takes on the image and the words of the text it holds. Book finds those words in the text as it is set, so the file keeps no line numbers and follows the text when it is edited elsewhere. The Kuki bench has 2,754 such places on 330 pages, one for each sentence of the translation or its part on a page, all marked as estimated. The <a href="https://github.com/critical-code-studies/bench-kit#readme">README</a> gives the file's fields.</p>
       <p>While a passage's highlight link is held, <b>Share highlight</b> makes a picture of the page with the place marked and the passage beside it, with the bench's citation (<code>doc.shareCite</code>) and the image's credit. Copy link gives a link that opens Book with the same highlight held. Email… hands the picture and the passage to the system's sharing where the browser can pass a file, and elsewhere starts a message with the passage and the link and copies the picture to paste in. Download PNG and Copy PNG give the picture. <b>Share page</b> is the link to Book as it is set.</p>
+      <p>A text’s footnotes are set in Book: a raised number at each call, and each note beside the text, level with its call, where one text is open and the page has room; elsewhere a click on the number shows the note. <b>Notes</b> in the toolbar, with an eye, puts the numbers and the notes away. The notes are numbered in the order they are called, or from 1 again at each heading of the level a bench names (<code>doc.noteRestart</code>), as a typeset book numbers by chapter. The <b>Page</b> box in the toolbar shows the page being read; a number or a name typed there and Return goes to that page, and a link can name it (<code>&amp;page=81</code>). A bench names the texts that get a chip in the toolbar (<code>doc.chips</code>); the others are reached from Compare.</p>
       <p>Where a version has stages of revision, the slider shows the text at a stage and “every revision” shows them all at once; moving the slider, or ◀ ▶, turns “every revision” off. On a translation bench, Edit (<code>vt-edit.js</code>) sets the file's text in a box of its own, greyed while locked and white once its padlock is opened.</p>
       <div class="shots">
         <figure>
@@ -462,11 +463,15 @@
         </figure>
         <figure>
           <a href="img/book-kuki-highlight.jpg"><img src="img/book-kuki-highlight.jpg" width="1440" height="813" loading="lazy" alt="The Kuki bench's Pages view at page 81: a sentence of the translation marked in the text, and its four columns filled on the image of the 1948 page."></a>
-          <figcaption><b>Kuki, a passage held.</b> A sentence of the translation clicked on p. 81, and its columns filled on the page of the 1948 printing. The bench estimates each place from the sentence’s share of the page’s text. Page image: 国立国会図書館 National Diet Library, Japan, pid 1037966 (public domain).<span class="prov">Kuki 0.2.41, bench-kit 1.9.8 · 12 November 2026</span></figcaption>
+          <figcaption><b>Kuki, a passage held.</b> A sentence of the translation clicked on p. 81, and its columns filled on the page of the 1948 printing. The bench estimates each place from the sentence’s share of the page’s text. Page image: 国立国会図書館 National Diet Library, Japan, pid 1037966 (public domain).<span class="prov">Kuki 0.2.71, bench-kit 1.9.15 · 30 November 2026</span></figcaption>
+        </figure>
+        <figure>
+          <a href="img/book-kuki-notes.jpg"><img src="img/book-kuki-notes.jpg" width="1440" height="813" loading="lazy" alt="The Kuki bench's Pages view at page 1: two translator's notes beside the text, level with their numbers, the first marked; Notes with an eye and a Page box in the toolbar."></a>
+          <figcaption><b>Kuki, notes beside the text.</b> The translator’s notes on p. 1, each level with its number in the text, the first marked while the pointer is on its number. Notes in the toolbar puts them away; the Page box shows the page being read and goes to another. Page image: 国立国会図書館 National Diet Library, Japan, pid 1037966 (public domain).<span class="prov">Kuki 0.2.71, bench-kit 1.9.15 · 30 November 2026</span></figcaption>
         </figure>
         <figure>
           <a href="img/book-kuki-share.jpg"><img src="img/book-kuki-share.jpg" width="1440" height="813" loading="lazy" alt="The Share highlight dialog on the Kuki bench: the picture, the citation, and the buttons Copy link, Email, Download PNG and Copy PNG."></a>
-          <figcaption><b>Share highlight.</b> The dialog for the passage held: the picture, the bench’s citation, and Copy link, Email…, Download PNG and Copy PNG. Page image: 国立国会図書館 National Diet Library, Japan, pid 1037966 (public domain).<span class="prov">Kuki 0.2.41, bench-kit 1.9.8 · 12 November 2026</span></figcaption>
+          <figcaption><b>Share highlight.</b> The dialog for the passage held: the picture, the bench’s citation, and Copy link, Email…, Download PNG and Copy PNG. Page image: 国立国会図書館 National Diet Library, Japan, pid 1037966 (public domain).<span class="prov">Kuki 0.2.71, bench-kit 1.9.15 · 30 November 2026</span></figcaption>
         </figure>
         <figure>
           <a href="img/book-kuki-share-picture.jpg"><img src="img/book-kuki-share-picture.jpg" width="1081" height="813" loading="lazy" alt="The picture Share highlight makes: the 1948 page with the passage's columns filled, the passage in English beside it, the citation, the bench's name and the library's credit."></a>
@@ -535,6 +540,9 @@
           </tbody>
         </table>
       </div>
+
+      <h3>A bench’s own links, citation and card</h3>
+      <p>Three settings in <code>config.js</code> carry a bench’s own wording into the kit’s views. <code>menus.links</code> puts the bench’s own files or pages at the foot of Versions ▾ or File ▾, each opened in a new tab (a typeset PDF of the text, say). <code>version.cite</code> gives the line “Cite this version” shows, as a text with <code>{label}</code>, <code>{date}</code>, <code>{authors}</code>, <code>{url}</code> or <code>{accessed}</code> in it, or a function of the version. <code>about.card</code> gives the card a site shows when a link to the bench is posted: a title, a line of description and a picture (a PNG or JPEG, 1200 × 630). The release tool writes the card into <code>index.html</code> at each release; without the setting it uses the bench’s title, the page’s own description and a picture of the kit’s. The <a href="https://github.com/critical-code-studies/bench-kit#a-benchs-preview-card">README</a> has each field.</p>
 
       <h3>Local and deployed</h3>
       <p>Browsers keep localStorage for each origin, so <code>http://localhost:8000</code> and <code>https://YOUR-ORG.github.io</code> hold separate settings: a token pasted while testing locally has to be pasted again on the published bench. The same token works in both. Safari clears a site's stored data after seven days without a visit; the token then has to be pasted again, or a new one made if it was not kept.</p>
