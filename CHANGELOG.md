@@ -1,6 +1,6 @@
 # Changelog: bench-kit
 
-## Unreleased
+## 1.9.16 (2026-12-02)
 
 - **Two colour themes from the Abliteration Lens** (David: "can we save the abliteration lens theme as an option for a bench kit?"): ⚙ Settings ▸ Colour theme now lists **Lens** (blue and ochre on warm white) among the light themes and **Lens, dark** (the same on slate) among the dark ones, on every bench. The colours are the Lens's own (`abliterton-lens/web/index.html`, 0.1.23): its ground, surfaces, text and border, its accent as the kit's accent, its ochre as the kit's second colour, its green and red for additions and deletions, and its annotation kinds' colours for the genealogy figures. A bench's own accent, set theme by theme in its stylesheet, does not reach them. ◐ in the top bar moves between a light and a dark theme as before.
 - The kit's dark themes (Terminal green and amber, High contrast) now set the menus' panel and the gold of repairs and stars themselves. On a bench whose own colours are light (Kuki, Melville), which sets those light, a dark theme chosen in Settings had white menus.
