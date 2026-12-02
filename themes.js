@@ -86,9 +86,11 @@
     { id: 'green', label: 'Terminal, green', dark: true, note: 'green phosphor on black' },
     { id: 'amber', label: 'Terminal, amber', dark: true, note: 'amber phosphor on black' },
     { id: 'contrast', label: 'High contrast', dark: true, note: 'white and bright colours on black' },
+    { id: 'lens-dark', label: 'Lens, dark', dark: true, note: 'the Abliteration Lens’s dark colours: blue and ochre on slate' },
     { id: 'paper', label: 'Listing paper', dark: false, note: 'dark ink on the cream of a printed listing' },
     { id: 'white', label: 'Paper', dark: false, note: 'black on white' },
-    { id: 'sepia', label: 'Sepia', dark: false, note: 'brown ink on warm paper, for long reading' }
+    { id: 'sepia', label: 'Sepia', dark: false, note: 'brown ink on warm paper, for long reading' },
+    { id: 'lens', label: 'Lens', dark: false, note: 'the Abliteration Lens’s colours: blue and ochre on warm white' }
   ];
   SW.themeInfo = function (id) {
     id = id || document.documentElement.getAttribute('data-theme') || 'phosphor';

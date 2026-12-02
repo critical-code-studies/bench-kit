@@ -1,6 +1,7 @@
 /*
  * themes.css - the colour themes every bench offers in ⚙ Settings (kit/themes.js lists them):
- * listing paper, plain white, sepia, green and amber terminal, high contrast. Each is a set of
+ * listing paper, plain white, sepia, green and amber terminal, high contrast, and the Abliteration
+ * Lens's two (Lens; Lens, dark). Each is a set of
  * the custom properties that kit/bench.css and the bench's own styles draw with. Also here: the
  * type (--mono, --sans, --serif, --code-font, --code-size), the menus' panel, the gold of
  * repairs (--kin, --kin-bg), the annotation marks, and the colour
@@ -149,6 +150,44 @@
   color-scheme: dark;
 }
 
+/* Lens: the colours of the Abliteration Lens (its web/index.html), blue and ochre on warm white. The Lens's
+   accent is the kit's --amber, its ochre the kit's --beam; the figures' colours are its annotation kinds'. */
+:root[data-theme="lens"] {
+  --code-bg: #fcfcfb;   /* the ground of code: listings, diffs */
+  --noted-bg: rgba(42, 120, 214, 0.06);
+  --bg: #f3f2ee; --bg-2: #eae8e2; --surface: #fcfcfb; --surface-2: #f0efec;
+  --line: #d6d3cb; --line-soft: #e2e0da;
+  --text: #0b0b0b; --text-dim: #52514e; --text-faint: #85837d;
+  --beam: #b7791f; --amber: #2a78d6; --green: #0c8a0c; --red: #d03b3b; --violet: #9333ea;
+  --hl: rgba(42, 120, 214, 0.10); --sel: rgba(183, 121, 31, 0.14); --add-bg: rgba(12, 138, 12, 0.12); --del-bg: rgba(208, 59, 59, 0.10);
+  --g-retained: #2563eb; --g-moved: #9333ea; --g-edited: #b7791f; --g-rewritten: #d97706; --g-added: #16a34a; --g-removed: #d03b3b;
+  --g-text: #0b0b0b; --g-muted: #52514e; --g-stroke: #a3a19a; --g-box: #e2e0da; --g-heat: #2a78d6; --g-line: #85837d; --g-cell-dark: #ffffff;
+  --bar-1: #dbe9fb; --bar-2: #dbe9fb; --bar-fg: #0b0b0b; --bar-line: #b9d2f3;   /* the Lens's soft accent */
+  --pick-bg: rgba(255, 255, 255, 0.6); --pick-fg: #0b0b0b; --pick-line: rgba(0, 0, 0, 0.18);
+  --plate: #ffffff; --plate-line: #e2e0da; --pick-stroke: #0b0b0b; --hl-filter: brightness(0.9) saturate(1.3);
+  --on-amber: #ffffff; --tape-paper: #ffffff; --tape-hole: #1c2a31;
+  color-scheme: light;
+}
+
+/* Lens, dark: the Lens's dark colours, blue and ochre on slate */
+:root[data-theme="lens-dark"] {
+  --code-bg: #12151b;   /* the ground of code: listings, diffs */
+  --noted-bg: rgba(57, 135, 229, 0.09);
+  --bg: #0f1116; --bg-2: #0b0d11; --surface: #171a21; --surface-2: #1f232c;
+  --line: #2c313c; --line-soft: #232730;
+  --text: #ffffff; --text-dim: #c3c2b7; --text-faint: #8d8c84;
+  --beam: #e0a43a; --amber: #3987e5; --green: #3cc13c; --red: #ef6b6b; --violet: #c084fc;
+  --hl: rgba(57, 135, 229, 0.16); --sel: rgba(224, 164, 58, 0.14); --add-bg: rgba(60, 193, 60, 0.14); --del-bg: rgba(239, 107, 107, 0.16);
+  --g-retained: #60a5fa; --g-moved: #c084fc; --g-edited: #e0a43a; --g-rewritten: #fbbf24; --g-added: #4ade80; --g-removed: #ef6b6b;
+  --g-text: #ffffff; --g-muted: #8d8c84; --g-stroke: #3a404d; --g-box: #1f232c; --g-heat: #3987e5; --g-line: #c3c2b7; --g-cell-dark: #0f1116;
+  --bar-1: #17345e; --bar-2: #17345e; --bar-fg: #ffffff; --bar-line: #2a5596;   /* the Lens's soft accent */
+  --pick-bg: rgba(0, 0, 0, 0.4); --pick-fg: #ffffff; --pick-line: #2c313c;
+  --plate: #0f1116; --plate-line: #2c313c; --pick-stroke: #ffffff; --hl-filter: brightness(1.5);
+  --on-amber: #ffffff; --tape-paper: #e6e4dc; --tape-hole: #0f1116;
+  --menu-bg: #1f232c; --menu-line: rgba(255, 255, 255, 0.12);
+  color-scheme: dark;
+}
+
 /* Colour schemes for the genealogy figures (flow, block map, legends). Chosen in the
    Genealogy toolbar; they apply on screen and in exported figures alike. */
 :root[data-gpal="okabe"], :root[data-gpal="okabe"] .legend { --g-retained: #56b4e9; --g-moved: #cc79a7; --g-edited: #e69f00; --g-rewritten: #0072b2; --g-added: #009e73; --g-removed: #d55e00; }
@@ -176,3 +215,10 @@
 :root { --star: #e9c547; }
 :root[data-theme="paper"], :root[data-theme="white"], :root[data-theme="sepia"] { --kin: #9a7400; --kin-bg: rgba(170, 128, 0, 0.12); }
 :root[data-theme="paper"], :root[data-theme="white"], :root[data-theme="sepia"] { --star: #c29a12; }
+/* the dark themes say these for themselves: a bench whose own colours are light sets them light on :root (Kuki,
+   Melville), and a dark theme chosen there otherwise kept white menus and the darker gold */
+:root[data-theme="green"], :root[data-theme="amber"], :root[data-theme="contrast"] { --menu-bg: color-mix(in srgb, var(--surface) 84%, #ffffff 16%); --menu-line: rgba(255, 255, 255, 0.12); }
+:root[data-theme="green"], :root[data-theme="amber"], :root[data-theme="contrast"], :root[data-theme="lens-dark"] { --kin: #d4af37; --kin-bg: rgba(212, 175, 55, 0.13); --star: #e9c547; }
+/* the Lens's light theme, as the other light ones: the menus' panel, the gold of repairs, a star */
+:root[data-theme="lens"] { --menu-bg: #ffffff; --menu-line: rgba(0, 0, 0, 0.12); --kin: #9a7400; --kin-bg: rgba(170, 128, 0, 0.12); --star: #c29a12; }
+:root[data-theme="lens"] .tab-menu, :root[data-theme="lens"] .toolbar .menu-body { box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.08); }

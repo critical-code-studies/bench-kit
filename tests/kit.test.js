@@ -140,6 +140,12 @@
   eq('the full size kept for the enlarged page (max in version 3)', [SW.iiifImage(spread).sharp, SW.iiifImage({ service: 'https://s/x', v: 3 }).sharp], ['https://iiif.example/R3/full/full/0/default.jpg', 'https://s/x/full/max/0/default.jpg']);
   eq('the bench’s own copies where it holds them', SW.iiifImage(spread, { held: 'img/pages' }).src, 'img/pages/p1.jpg');
 
+  T.group('Colour themes');
+  eq('each theme listed once', SW.THEMES.map(function (t) { return t.id; }).filter(function (id, i, all) { return all.indexOf(id) !== i; }).length, 0);
+  eq('the Lens’s two are listed, one light and one dark', ['lens', 'lens-dark'].map(function (id) { return SW.themeInfo(id).id + ' ' + !!SW.themeInfo(id).dark; }), ['lens false', 'lens-dark true']);
+  eq('a theme that is not listed is the first', SW.themeInfo('no-such-theme').id, SW.THEMES[0].id);
+  eq('reading a theme’s colours leaves the theme in use as it was', document.documentElement.getAttribute('data-theme'), (function () { var was = document.documentElement.getAttribute('data-theme'); SW.cssVar('--bg', 'lens'); return was; })());
+
   T.group('The private collection’s name');
   var pw = SW.BENCH.paratexts, had = pw && pw.words;
   if (pw) { delete pw.words; eq('Paratexts by default', [SW.px('one'), SW.px('Many')], ['paratext', 'Paratexts']); pw.words = { one: 'parallel text', many: 'parallel texts' }; eq('the bench’s own words', [SW.px('One'), SW.px('many')], ['Parallel text', 'parallel texts']); if (had) pw.words = had; else delete pw.words; }
