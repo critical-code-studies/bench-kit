@@ -26,6 +26,29 @@
     function shelfChecks(L) {
       T.eq('a year, as a catalogue writes it', ['2001', 'c. 1935', '1935-40', '20 Nov 2019', '', null, 'n.d.'].map(L.year), [2001, 1935, 1935, 2019, null, null, null]);
       T.eq('a surname', ['A. Scholar', 'Scholar, A.', 'Ōtsuka, Hisao', 'A. One and B. Two', 'A. One; B. Two', 'Plato', ''].map(L.surname), ['Scholar', 'Scholar', 'Ōtsuka', 'One', 'One', 'Plato', '']);
+      // the keyword index, its places and a card's references (the Zettelkasten's way through a library)
+      var zs = [
+        { id: 'k1', title: 'Opera and the Sea', author: 'A. One', tags: ['opera', 'sea'] },
+        { id: 'k2', title: 'Britten at Sea', author: 'A. One', tags: ['opera', 'britten'] },
+        { id: 'k3', title: 'Law and the Harbour', author: 'B. Two', tags: ['law'] },
+        { id: 'k4', title: 'Opera Houses', author: 'C. Three', tags: ['opera'] },
+        { id: 'k5', title: 'Opera Singers', author: 'D. Four', tags: ['opera'] },
+        { id: 'k6', title: 'Opera Critics', author: 'E. Five', tags: ['opera', 'criticism', 'law'] },
+        { id: 'k7', title: 'A Harbour', author: 'F. Six', tags: [] }
+      ];
+      var zx = L.keywordIndex(zs), az = function (x, y) { return x < y ? -1 : x > y ? 1 : 0; }, refs = function (r) { return r.map(function (x) { return x.id + ' ' + x.by; }); };
+      T.eq('keywords: the subjects, an author of two works, a word two titles share; not a word that is a subject', Object.keys(zx.words).sort(), ['a:a. one', 's:britten', 's:criticism', 's:law', 's:opera', 's:sea', 'w:harbour']);
+      T.eq('a keyword gives four places at most, in the order asked for', L.entryCards(zx, 's:opera', az), ['k1', 'k2', 'k4', 'k5']);
+      T.eq('a keyword that is not in the index gives none', L.entryCards(zx, 's:none', az), []);
+      T.eq('a card\'s own keywords: subjects first, the rarer before the commoner', zx.of.k6, ['s:criticism', 's:law', 's:opera']);
+      T.eq('a card refers, by each keyword, to the work that leads furthest from it; then to the next', refs(L.cardRefs(zx, 'k1', {}, az)), ['k6 s:opera', 'k2 a:a. one', 'k4 s:opera']);
+      T.eq('a card the reader has been to is not referred to again', refs(L.cardRefs(zx, 'k1', { k6: 1 }, az)), ['k2 s:opera', 'k4 s:opera']);
+      T.eq('a keyword the bench leaves out is in no index and no card\'s keywords', (function (x) { return [!!x.words['s:opera'], x.of.k4 || [], x.of.k1]; })(L.keywordIndex(zs, null, null, function (label) { return label === 'opera'; })), [false, [], ['s:sea', 'a:a. one']]);
+      T.eq('a card with no keyword refers to nothing, and no more than asked for are given', [L.cardRefs(L.keywordIndex([{ id: 'x', title: 'Alone' }]), 'x').length, L.cardRefs(zx, 'k1', {}, az, 1).length], [0, 1]);
+      // a picture as a one-page PDF: the table of offsets points at each object
+      var pdf = L.pdfOfJpeg(new Uint8Array([255, 216, 255, 217]), 10, 5, 'Té'), ptxt = String.fromCharCode.apply(null, pdf), xr = +(/startxref\n(\d+)\n%%EOF\n$/.exec(ptxt) || [])[1];
+      var offs = (ptxt.slice(xr).match(/\d{10} 00000 n /g) || []).map(function (l) { return +l.slice(0, 10); });
+      T.eq('a PDF of a picture: its head, its title in UTF-16, the picture\'s size, and each object where the table says', [ptxt.slice(0, 8), /\/Title <FEFF005400E9>/.test(ptxt), /\/Width 10 \/Height 5 /.test(ptxt), ptxt.slice(xr, xr + 8), offs.length, offs.every(function (o, i) { return ptxt.slice(o, o + 7) === (i + 1) + ' 0 obj'; })], ['%PDF-1.4', true, true, 'xref\n0 7', 6, true]);
       var es = [
         { id: 'a', title: 'The Zebra', author: 'B. Young', date: '1990', kind: 'book' },
         { id: 'b', title: 'Apples', author: 'Ōtsuka, Hisao', date: '2010', kind: 'article', lang: 'ja' },

@@ -123,7 +123,7 @@ Paratexts are the scans, documents and recordings a group collects about its sub
 
 ### What is the Library?
 
-The secondary literature on the project: books, articles, chapters, theses, talks, podcasts, films and web pages, as covers, a list, a gallery or a card catalogue. Members rate works, mark key works, tag them and keep a To read shelf. The [Library guide](library.html) covers setting it up.
+The secondary literature on the project: books, articles, chapters, theses, talks, podcasts, films and web pages, as covers, a list, a gallery or a Zettelkasten (cards in drawers, with a keyword index after Niklas Luhmann's slip box). Members rate works, mark key works, tag them and keep a To read shelf. The [Library guide](library.html) covers setting it up.
 
 ## Pages and images
 

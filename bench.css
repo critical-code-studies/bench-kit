@@ -1406,6 +1406,40 @@ ul.reading a { overflow-wrap: anywhere; }
 @media (max-width: 1000px) { .lib-cat { grid-template-columns: minmax(0, 1fr); } }
 .lib-cat-by { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 0 10px; font-size: 13px; color: var(--text-dim); }
 .lib-cat-by .btn { padding: 2px 9px; border-radius: 12px; font-size: 12px; }
+.lib-cat-by .lib-kwbtn { margin-left: auto; }
+/* the keyword index and the thread: a keyword and its places, the card come from and the card arrived at side by
+   side as the drawer's typed cards, what the card refers to, and what can be done with the pair and the thread */
+dialog.lib-thread { width: min(96vw, 1080px); }
+.lib-th-in { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.lib-th-q { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-dim); }
+.lib-th-q input { width: 17em; padding: 4px 8px; font: 13px var(--sans); background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 4px; }
+.lib-th-kws { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; flex: 1 1 100%; }
+.lib-th-kw, .lib-th-ref { padding: 2px 9px; border-radius: 12px; font-size: 12px; }
+.lib-th-trail { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 0; margin: 10px 0 8px; padding: 0; list-style: none; font: 12px var(--mono); color: var(--text-dim); min-height: 22px; }
+.lib-th-trail li { display: inline-flex; align-items: center; }
+.lib-th-trail li + li::before { content: '→'; margin: 0 6px; color: var(--text-faint); }
+.lib-th-step { padding: 1px 7px; border: 1px solid var(--line); border-radius: 3px; background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+.lib-th-step.on { border-color: var(--amber); }
+.lib-th-step.lib-th-key { border-style: dashed; cursor: default; }
+.lib-th-by { margin-right: 6px; font: italic 12px var(--serif); color: var(--text-dim); }
+.lib-two-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; padding: 18px; border-radius: 4px; background: linear-gradient(180deg, #9b6a3e, #7c5130); box-shadow: inset 0 0 0 3px #5a3820; }
+.lib-two-cards[hidden] { display: none; }
+.lib-two-slot { position: relative; height: 236px; perspective: 1200px; }
+.lib-two-slot .lib-ccard { left: 0; right: 0; top: 0; bottom: auto; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
+.lib-th-empty { display: flex; align-items: center; justify-content: center; border: 1px dashed rgba(255, 255, 255, 0.4); border-radius: 3px; color: #f1e3cf; font-size: 13px; }
+.lib-kw-w { margin: 16px 0 4px; font-weight: 700; font-size: 15px; }
+.lib-kw-n { color: #444; font-size: 12px; }
+.lib-kw-p { margin: 6px 0 0; padding-left: 26px; }
+.lib-kw-p button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden; }
+.lib-kw-p button:hover { text-decoration: underline; }
+.lib-th-how { margin: 10px 0 6px; font-size: 13px; color: var(--text-dim); min-height: 1.3em; }
+.lib-th-refs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 26px; }
+.lib-th-rl { margin-right: 4px; font-size: 13px; color: var(--text-dim); }
+.lib-th-rt { color: var(--text-dim); }
+.lib-two-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.lib-two-acts .sep { width: 1px; align-self: stretch; background: var(--line); margin: 2px 4px; }
+.lib-two-msg { min-height: 1.3em; margin: 8px 0 0; }
+@media (max-width: 760px) { .lib-two-cards { grid-template-columns: minmax(0, 1fr); } .lib-two-slot { height: 300px; } }
 .lib-cab { padding: 14px; border-radius: 6px; background: linear-gradient(180deg, #8a5a34, #6e4526); box-shadow: inset 0 0 0 3px #5a3820, 0 8px 20px rgba(60, 35, 15, 0.3); }
 .lib-cab-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
 .lib-drawer { position: relative; height: 66px; padding: 0; border: 0; border-radius: 3px; background: linear-gradient(180deg, #a87447, #8d5e37); box-shadow: inset 0 0 0 2px #6a4223, inset 0 -6px 10px rgba(0, 0, 0, 0.18); cursor: pointer; }

@@ -11,7 +11,7 @@ The **View** buttons on the bar show the Library five ways. A reader's choice is
 - **Covers (▦):** the works as covers on a shelf, small, medium or large (**S M L**), with the author, the year and whether the bench holds the work below each.
 - **List (☰):** a line for each work, with its Key Work mark, its relevance as a label (Essential, High, Medium, Low, Minimal) and the group's stars.
 - **Notes (✎):** every note the group has written on works in the Library and in Paratexts.
-- **Card catalogue:** the works in drawers (see The card catalogue).
+- **Zettelkasten (slip box):** the works as cards in drawers, with a keyword index (see The Zettelkasten).
 - **Gallery:** the works on the left and the chosen one's box on the right, as a file browser's preview. The arrow keys move through the list, and Enter opens the box over the bench. The notes and covers of the five works after the one shown, and the two before, are fetched ahead.
 
 ![The gallery: the works on the left with Key Work, relevance and stars, and Computer Power and Human Reason in its box on the right](img/library-gallery.jpg)
@@ -218,13 +218,34 @@ node research/kit/tools/library-check.js research/library/library.json
 node research/kit/tools/library-check.js research/library/library.json --checked L-ABCDE
 ```
 
-## The card catalogue
+## The Zettelkasten
 
-![The card catalogue: fifteen drawers with brass plates, one pulled out with its front card typed and the tabs of the cards behind it](img/library-catalogue.jpg)
+![The Zettelkasten: fifteen drawers with brass plates, one pulled out with its front card typed and the tabs of the cards behind it](img/library-catalogue.jpg)
 
-The drawer button beside the covers, the list and the notes shows the Library as a card catalogue. Drawers are made from the list as it stands, about fifteen of them, each with a brass plate giving the first and last names in it and its count, so they rebalance as works are added. **Browse by** Author, Title, Subject or Relevance remakes them: by subject a work has a card under each of its tags, and by relevance there is a drawer for the key works and one for each level. Pulling a drawer out shows its cards standing on the rod, the tops of those behind with a tab each and the front card in full, typed: call number, author, title, imprint and kind, the subject tracings (the tags) numbered, the Key work and Preprint marks and the group's stars. The arrow keys flick through, Enter opens the work, Escape closes the drawer. A search and the filters narrow the drawers, and a search opens the drawer holding the first it finds.
+The drawer button beside the covers, the list and the notes shows the Library as a Zettelkasten, a box of slips. Drawers are made from the list as it stands, about fifteen of them, each with a brass plate giving the first and last names in it and its count, so they rebalance as works are added. **Browse by** Author, Title, Subject or Relevance remakes them: by subject a work has a card under each of its tags, and by relevance there is a drawer for the key works and one for each level. Pulling a drawer out shows its cards standing on the rod, the tops of those behind with a tab each and the front card in full, typed: call number, author, title, imprint and kind, the subject tracings (the tags) numbered, the Key work and Preprint marks and the group's stars. The arrow keys flick through, Enter opens the work, Escape closes the drawer. A search and the filters narrow the drawers, and a search opens the drawer holding the first it finds.
 
-A card in the catalogue, and a book card on the To read shelf, turns over with **↻**: its back has the group's notes on the work, in the order they were written, scribbled by hand, or is blank. The back is the same card, its paper and its age. **Add Annotation** at the foot of every back opens the work's box ready to write one; without the group's token it stays a draft in that browser. A reader with no token sees the notes in their own browser only.
+### The name, and the keyword index
+
+*Zettelkasten* is German for a box of slips. The view takes its name from the one kept by the sociologist Niklas Luhmann (1927–1998): about 90,000 handwritten cards in two collections, the first of about 23,000 cards made between about 1951 and 1962, the second of about 67,000 from 1963 to 1997 (Schmidt 2018). Each card had a number and a fixed place in the box, and cards referred to one another by those numbers. Luhmann went in through a keyword index, which gave only one to four places for a term, and from a card found there he followed its references to others, often in a distant part of the box and on another subject. He wrote that such a box can tell its keeper something only if it can surprise him (Luhmann 1981).
+
+**▤ Keyword index**, beside **Browse by**, models that way through the Library.
+
+- **Keywords:** the Library's subjects (the tags), any author of two works or more, and any word shared by two titles or more, unless it is in a fifth of all titles. Typing in the box narrows the list.
+- **Places:** a keyword gives up to four cards, the key works and the most relevant first, on an index card of its own.
+- **References:** each card refers to up to six others. For each of the card's keywords it is the work under that keyword with the most keywords the card lacks, so that a reference leads away from where the reader is. A card already visited is not offered again.
+- **The thread:** the steps taken are listed above the cards, each reference with the keyword it went by, and a click on a step goes back to it. **References →** under the front card of a drawer starts a thread from that card.
+- **The pair:** the card come from and the card arrived at are shown side by side. **Copy as image**, **⤓ PNG** and **⤓ PDF** give the two as a picture, with a line saying how one led to the other.
+- **The whole thread:** **⤓ Word** and **⤓ Markdown** export it, each work with its reference, how it was reached and its link, and **＋ My notes** keeps it.
+
+The model differs from Luhmann's box in two ways. His cards were notes of his own, and here a card is a work, with the group's notes on its back. He wrote each reference by hand; a library's records hold none, so these are worked out from subjects, titles and authors. A bench leaves a keyword out of the index with `keywordsSkip` in its `library` setting, as words or regular expressions (`keywordsSkip: [/^openalex-/]`), for a tag a tool wrote.
+
+Luhmann, N. (1981) 'Kommunikation mit Zettelkästen: Ein Erfahrungsbericht', in Baier, H., Kepplinger, H. M. and Reumann, K. (eds) *Öffentliche Meinung und sozialer Wandel*. Opladen: Westdeutscher Verlag, pp. 222–228.
+
+Schmidt, J. F. K. (2018) 'Niklas Luhmann's Card Index: The Fabrication of Serendipity', *Sociologica*, 12(1), pp. 53–60. doi: [10.6092/issn.1971-8853/8350](https://doi.org/10.6092/issn.1971-8853/8350).
+
+### The backs of the cards
+
+A card in the Zettelkasten, and a book card on the To read shelf, turns over with **↻**: its back has the group's notes on the work, in the order they were written, scribbled by hand, or is blank. The back is the same card, its paper and its age. **Add Annotation** at the foot of every back opens the work's box ready to write one; without the group's token it stays a draft in that browser. A reader with no token sees the notes in their own browser only.
 
 ![A book card turned over: two notes written by hand on its ruled back, each signed and dated, and Add Annotation at its foot](img/library-cardback.jpg)
 
@@ -240,7 +261,7 @@ The **To read** tab shows a book card for each work, after the cards once kept i
 - **Ink and paper:** each line is written in its own pen and its dates in the desk's stamp ink, and a line crossed out fades in an aged version of its own ink. Each card has its own paper, a few creams and buffs with the odd darker orange, and yellows with use. Paper and age are kept in the browser once chosen, and age only grows.
 - **A full card:** a card holds six lines (three at size S). When it is full, a white sticker goes over the old lines, which show faintly through, and the next are written on it. Clicking the sticker shows every line.
 - **Due soon:** a work due back within seven days (or as the reader sets in Settings ▸ Library) is stamped DUE SOON on its card, and one past its date OVERDUE.
-- **Sizes and the list:** the cards come small, medium or large (**S M L**), and **☰** shows the shelf as a list with the same renewals. The card catalogue and the gallery, which are ways into the whole library, are put away on this tab.
+- **Sizes and the list:** the cards come small, medium or large (**S M L**), and **☰** shows the shelf as a list with the same renewals. The Zettelkasten and the gallery, which are ways into the whole library, are put away on this tab.
 
 Below the cards, a reading log lists every work the reader has had out, with when it first went out, when it came back, how many loans, and the reader's own rating where they gave one. **Your notes** there opens, in a box, every note the reader has written on works in the library, drafts included, each with a link to its work.
 

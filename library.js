@@ -19,6 +19,8 @@
  *   translation's corpus/SOURCES.md); label the tab's name (Library); intro HTML above the list; view, order and
  *   size what a reader sees first ('icons' or 'list'; 'author', 'title', 'new', 'old', 'kind', 'lang' or
  *   'listed'; 's', 'm' or 'l'), medium covers by author unless set. A reader's own choice is kept in the browser.
+ *   keywordsSkip: keywords left out of the Zettelkasten's keyword index, as words or regular expressions
+ *   (['openalex-fulltext'], or /^openalex-/): a tag a tool wrote, which is no subject.
  * The manifest: { title, intro, items: [entry] }. An entry:
  *   id        its code, unchanging: links (?tab=library&lib=<id>) and the group's copies point at it
  *   title, author, date, kind (book, article, chapter, letter, edition, parallel text…; a filter), lang, note
@@ -944,16 +946,298 @@
       var behind = d.cards.slice(i + 1, i + 7).map(function (c, j) { return { c: c, at: i + 1 + j }; }).reverse();
       tray = '<div class="lib-tray" tabindex="0" aria-label="Drawer ' + esc(d.label) + ', card ' + (i + 1) + ' of ' + d.cards.length + '. Arrow keys flick through, Enter opens the work, Escape closes the drawer.">' +
         '<div class="lib-tray-in">' + behind.map(function (b, k) { return '<button class="lib-cback" style="--k:' + k + ';--n:' + behind.length + '" data-catcard="' + b.at + '" title="' + esc(b.c.e.title) + '"><span>' + esc(String(b.c.tab).slice(0, 22)) + '</span></button>'; }).join('') + catCard(d.cards[i].e) + '</div>' +
-        '<div class="lib-tray-nav"><button class="btn ghost" data-catnav="-1" aria-label="The card before">←</button><span>' + (i + 1) + ' of ' + d.cards.length + (by === 'subject' ? ' · ' + esc(d.cards[i].tab) : '') + '</span><button class="btn ghost" data-catnav="1" aria-label="The next card">→</button><button class="btn ghost" data-catclose>Close the drawer</button></div></div>';
+        '<div class="lib-tray-nav"><button class="btn ghost" data-catnav="-1" aria-label="The card before">←</button><span>' + (i + 1) + ' of ' + d.cards.length + (by === 'subject' ? ' · ' + esc(d.cards[i].tab) : '') + '</span><button class="btn ghost" data-catnav="1" aria-label="The next card">→</button><button class="btn ghost" data-catfrom="' + esc(d.cards[i].e.id) + '" title="What this card refers to, and on from there">References →</button><button class="btn ghost" data-catclose>Close the drawer</button></div></div>';
     }
     box.classList.remove('lib-shelf', 'lib-s', 'lib-m', 'lib-l');
-    box.innerHTML = rs.length ? '<div class="lib-cat"><div><p class="lib-cat-by">Browse by ' + [['author', 'Author'], ['title', 'Title'], ['subject', 'Subject'], ['relevance', 'Relevance']].map(function (b) { return '<button class="btn' + (by === b[0] ? ' on' : '') + '" data-catby="' + b[0] + '">' + b[1] + '</button>'; }).join('') + '</p>' +
+    box.innerHTML = rs.length ? '<div class="lib-cat"><div><p class="lib-cat-by">Browse by ' + [['author', 'Author'], ['title', 'Title'], ['subject', 'Subject'], ['relevance', 'Relevance']].map(function (b) { return '<button class="btn' + (by === b[0] ? ' on' : '') + '" data-catby="' + b[0] + '">' + b[1] + '</button>'; }).join('') +
+      '<button class="btn lib-kwbtn" data-catkw title="The keyword index: in by a keyword, which gives a few cards, and on from each card by what it refers to">▤ Keyword index</button></p>' +
       '<div class="lib-cab"><div class="lib-cab-grid">' + ds.map(function (dr, k) { return '<button class="lib-drawer' + (k === CAT.open ? ' open' : '') + '" data-drawer="' + k + '" aria-pressed="' + (k === CAT.open ? 'true' : 'false') + '" aria-label="Drawer ' + esc(dr.label) + ', ' + dr.cards.length + ' cards"><span class="lib-plate"><span>' + esc(dr.label) + '</span></span><span class="lib-pull"></span><span class="lib-dcount">' + dr.cards.length + '</span></button>'; }).join('') + '</div></div></div>' +
       (tray || '<p class="hint lib-cat-hint">Pull out a drawer to see its cards.</p>') + '</div>' : '<p class="hint pad">Nothing in the library answers the search.</p>';
     var n = SW.$('.lib-n', view); if (n) n.textContent = rs.length + ' of ' + L.items().length;
   }
   function catMove(step) { CAT.card = Math.max(0, CAT.card + step); }
   L.catalogue = CAT;
+
+  // ---------- the keyword index and the references ----------
+  // A model of how Niklas Luhmann went through his Zettelkasten (Schmidt 2018): in by a keyword index that gave one
+  // to four places for a term, and on from the card found there by the references written on it. His cards were
+  // notes, and their references were written by hand; a library's records hold none, so here a card's references are
+  // worked out: the works that share a subject with it, a word of its title, or its author.
+  var STOP = ' about after against among before being between from have into more most other over some such than that their them then there these they this those through under upon what when where which while with within without your also been both does each only same very ' +
+    'study studies essay essays note notes introduction volume edition review reviews reading readings history theory towards toward critical ' +
+    'eine einer eines einem einen nach oder über und der die das von zur zum des dem den für mit auf aus bei ' +
+    'dans pour avec une les des sur aux par est que qui del della delle degli nella alla con per una ';
+  function wordsOf(t) {
+    var seen = {}, out = [];
+    (String(t == null ? '' : t).toLowerCase().match(/[a-z\u00c0-\u024f]{4,}/g) || []).forEach(function (w) { if (!seen[w] && STOP.indexOf(' ' + w + ' ') < 0) { seen[w] = 1; out.push(w); } });
+    return out;
+  }
+  // the index of a list of works: { e: { id: work }, words: { key: { label, kind, ids } }, of: { id: [key] } }. A work's
+  // subjects (tags(e)) are keywords, as is an author of two works or more, and a word of a title that is in two
+  // titles or more and not in so many that it tells nothing (a fifth of the list, or eight where that is less).
+  // skip(label) leaves a keyword out (SW.BENCH.library.keywordsSkip: a tag a tool wrote, say).
+  L.keywordIndex = function (items, tags, author, skip) {
+    var ix = { e: {}, words: {}, of: {} }, tw = {}, n = items.length, most = Math.max(8, Math.floor(n / 5));
+    function add(key, label, kind, id) { if (skip && skip(label)) return; var w = ix.words[key] = ix.words[key] || { label: label, kind: kind, ids: [] }; if (w.ids.indexOf(id) < 0) w.ids.push(id); }
+    items.forEach(function (e) {
+      ix.e[e.id] = e;
+      (tags ? tags(e) : e.tags || []).forEach(function (t) { t = String(t).trim(); if (t) add('s:' + t.toLowerCase(), t, 'subject', e.id); });
+      var who = author ? author(e) : String(e.author || '').trim(); if (who) add('a:' + who.toLowerCase(), who, 'author', e.id);
+      wordsOf(e.title).forEach(function (w) { (tw[w] = tw[w] || []).push(e.id); });
+    });
+    Object.keys(tw).forEach(function (w) { if (tw[w].length >= 2 && tw[w].length <= most && !ix.words['s:' + w]) tw[w].forEach(function (id) { add('w:' + w, w, 'word', id); }); });
+    Object.keys(ix.words).forEach(function (k) { if (ix.words[k].kind === 'author' && ix.words[k].ids.length < 2) delete ix.words[k]; });
+    // a work's own keywords: its subjects, then its title's words and its author, the rarer first
+    var rank = { subject: 0, word: 1, author: 2 };
+    Object.keys(ix.words).forEach(function (k) { ix.words[k].ids.forEach(function (id) { (ix.of[id] = ix.of[id] || []).push(k); }); });
+    Object.keys(ix.of).forEach(function (id) { ix.of[id].sort(function (a, b) { return rank[ix.words[a].kind] - rank[ix.words[b].kind] || ix.words[a].ids.length - ix.words[b].ids.length || (a < b ? -1 : 1); }); });
+    return ix;
+  };
+  // the places the index gives for a keyword: four at most, the first by order(a, b) (the bench's key works and
+  // most relevant), as Luhmann's index gave one to four for a term and left the rest to the references
+  L.entryCards = function (ix, key, order) {
+    var w = ix.words[key]; if (!w) return [];
+    return w.ids.slice().sort(order || function () { return 0; }).slice(0, 4);
+  };
+  // what a card refers to: for each of its keywords, the work under that keyword that leads furthest from it (the
+  // most keywords the card does not have), then the first by order; none the reader has been to (seen), `most` in all
+  L.cardRefs = function (ix, id, seen, order, most) {
+    var own = ix.of[id] || [], out = [], used = {};
+    seen = seen || {}; most = most || 6;
+    function away(c) { return (ix.of[c] || []).filter(function (k) { return own.indexOf(k) < 0; }).length; }
+    for (var pass = 0; pass < 2 && out.length < most; pass++) own.forEach(function (key) {
+      if (out.length >= most) return;
+      var cs = ix.words[key].ids.filter(function (c) { return c !== id && !seen[c] && !used[c]; });
+      if (!cs.length) return;
+      cs.sort(function (a, b) { return away(b) - away(a) || (order ? order(a, b) : 0); });
+      used[cs[0]] = 1; out.push({ id: cs[0], by: key });
+    });
+    return out;
+  };
+  // a picture (JPEG bytes, w by h) as a one-page PDF, A4 on its side, the picture within its margins
+  L.pdfOfJpeg = function (jpg, w, h, title) {
+    var enc = new TextEncoder(), parts = [], len = 0, offs = [];
+    function put(x) { var b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; }
+    function obj(n, body, stream) { offs[n] = len; put(n + ' 0 obj\n' + body + '\n'); if (stream) { put('stream\n'); put(stream); put('\nendstream\n'); } put('endobj\n'); }
+    var PW = 842, PH = 595, M = 36, s = Math.min((PW - 2 * M) / w, (PH - 2 * M) / h), iw = w * s, ih = h * s;
+    var content = enc.encode('q ' + iw.toFixed(2) + ' 0 0 ' + ih.toFixed(2) + ' ' + ((PW - iw) / 2).toFixed(2) + ' ' + (PH - M - ih).toFixed(2) + ' cm /Im0 Do Q');
+    var hex = 'FEFF', t = String(title || '');
+    for (var i = 0; i < t.length; i++) hex += ('000' + t.charCodeAt(i).toString(16)).slice(-4).toUpperCase();
+    put('%PDF-1.4\n%âãÏÓ\n');
+    obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+    obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+    obj(3, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + PW + ' ' + PH + '] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>');
+    obj(4, '<< /Type /XObject /Subtype /Image /Width ' + w + ' /Height ' + h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + jpg.length + ' >>', jpg);
+    obj(5, '<< /Length ' + content.length + ' >>', content);
+    obj(6, '<< /Title <' + hex + '> /Producer (bench-kit) >>');
+    var xref = len;
+    put('xref\n0 7\n0000000000 65535 f \n');
+    for (var n = 1; n <= 6; n++) put(('000000000' + offs[n]).slice(-10) + ' 00000 n \n');
+    put('trailer\n<< /Size 7 /Root 1 0 R /Info 6 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');
+    var out = new Uint8Array(len), at = 0;
+    parts.forEach(function (b) { out.set(b, at); at += b.length; });
+    return out;
+  };
+  // text as lines no wider than max, at most `most` of them (the last cut with …); a word wider than a line, and
+  // writing without spaces, is divided by character
+  function fitLines(g, text, max, most) {
+    var out = [], cur = '';
+    String(text == null ? '' : text).split(/(\s+)/).forEach(function (w) {
+      if (!w) return;
+      if (g.measureText(cur + w).width <= max) { cur += w; return; }
+      if (cur.trim()) { out.push(cur.trim()); cur = ''; }
+      if (/^\s+$/.test(w)) return;
+      Array.from(w).forEach(function (ch) { if (g.measureText(cur + ch).width > max && cur) { out.push(cur); cur = ''; } cur += ch; });
+    });
+    if (cur.trim()) out.push(cur.trim());
+    if (out.length > most) { out = out.slice(0, most); var z = out[most - 1]; while (z && g.measureText(z + '…').width > max) z = z.slice(0, -1); out[most - 1] = z + '…'; }
+    return out;
+  }
+  var MONO = '"Courier New", Courier, monospace';
+  function blankCard(g, x, y, w) {
+    var s = w / 480, h = 236 * s;
+    g.save(); g.shadowColor = 'rgba(0, 0, 0, 0.28)'; g.shadowBlur = 14 * s; g.shadowOffsetY = 3 * s; g.fillStyle = '#fdf9ec'; g.fillRect(x, y, w, h); g.restore();
+    g.fillStyle = '#c9302c'; g.fillRect(x, y + 30 * s, w, Math.max(1, s));
+    g.fillStyle = '#4a2f19'; g.beginPath(); g.arc(x + w / 2, y + h - 19 * s, 7 * s, 0, Math.PI * 2); g.fill();
+    g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+    return s;
+  }
+  // a typed card as the drawer's, drawn on a canvas at x, y, w wide (236 high to 480 wide)
+  function cardOn(g, e, x, y, w) {
+    var s = blankCard(g, x, y, w), h = 236 * s, lh = 13 * 1.45 * s, ts = plainTags(e);
+    var imp = [e.publisher || e.in, L.year(e.date) || 'n.d.'].filter(Boolean).join(', ') + '.';
+    var marks = [keyOf(e) < Infinity ? 'KEY WORK' : '', isPreprint(e) ? 'PREPRINT' : ''].filter(Boolean).join('  ');
+    g.font = '700 ' + 10 * s + 'px ' + MONO; g.fillStyle = '#8a5a00';
+    if (marks) g.fillText(marks, x + 18 * s, y + 22 * s);
+    g.font = 11 * s + 'px ' + MONO; g.fillStyle = '#777'; g.textAlign = 'right';
+    g.fillText(String(e.id), x + w - 18 * s, y + 22 * s);
+    g.textAlign = 'left';
+    g.font = '700 ' + 13 * s + 'px ' + MONO; g.fillStyle = '#222';
+    fitLines(g, L.callNo(e), 78 * s, 3).forEach(function (t, i) { g.fillText(t, x + 18 * s, y + 58 * s + i * lh); });
+    g.font = 13 * s + 'px ' + MONO;
+    var bx = x + 96 * s, bw = w - 96 * s - 18 * s, ty = y + 58 * s;
+    fitLines(g, e.author || '', bw, 2).forEach(function (t) { g.fillText(t, bx, ty); ty += lh; });
+    fitLines(g, e.title || '', bw - 16 * s, 3).forEach(function (t) { g.fillText(t, bx + 16 * s, ty); ty += lh; });
+    fitLines(g, imp, bw, 2).forEach(function (t) { g.fillText(t, bx, ty); ty += lh; });
+    g.fillStyle = '#444';
+    if (e.kind && ty + 6 * s < y + h - 62 * s) g.fillText(e.kind.charAt(0).toUpperCase() + e.kind.slice(1), bx, ty + 6 * s);
+    if (ts.length) {
+      g.font = 11.5 * s + 'px ' + MONO;
+      var tr = fitLines(g, ts.slice(0, 4).map(function (t, i) { return (i + 1) + '. ' + t; }).join('   '), w - 112 * s - 18 * s, 2);
+      tr.forEach(function (t, i) { g.fillText(t, x + 112 * s, y + h - 38 * s - (tr.length - 1 - i) * 11.5 * 1.45 * s); });
+    }
+  }
+  // the index's card for a keyword: the keyword, and the places it gives
+  function kwCardOn(g, w0, places, x, y, w) {
+    var s = blankCard(g, x, y, w), lh = 13 * 1.45 * s;
+    g.font = 11 * s + 'px ' + MONO; g.fillStyle = '#777'; g.textAlign = 'right'; g.fillText('KEYWORD INDEX', x + w - 18 * s, y + 22 * s); g.textAlign = 'left';
+    g.font = '700 ' + 15 * s + 'px ' + MONO; g.fillStyle = '#222';
+    fitLines(g, w0.label, w - 36 * s, 1).forEach(function (t) { g.fillText(t, x + 18 * s, y + 60 * s); });
+    g.font = 12 * s + 'px ' + MONO; g.fillStyle = '#444';
+    g.fillText(w0.ids.length + (w0.ids.length === 1 ? ' work' : ' works') + (w0.kind === 'subject' ? ' under this subject' : w0.kind === 'author' ? ' by this author' : ' with this word in the title') + '; its places:', x + 18 * s, y + 60 * s + lh * 1.2);
+    g.fillStyle = '#222';
+    places.forEach(function (e, i) { fitLines(g, (i + 1) + '. ' + L.callNo(e) + '  ' + e.title, w - 54 * s, 1).forEach(function (t) { g.fillText(t, x + 30 * s, y + 60 * s + lh * (2.5 + i)); }); });
+  }
+  // ---------- the thread: a keyword, its places, and the cards followed from one to the next ----------
+  var IX = null, IXN = -1;
+  function index() {
+    var items = L.items();
+    if (!IX || IXN !== items.length) {
+      var sk = C && C.keywordsSkip, list = Array.isArray(sk) ? sk : sk ? [sk] : [];
+      IX = L.keywordIndex(items, plainTags, function (e) { return String(e.author || '').trim(); }, list.length ? function (label) {
+        return list.some(function (x) { return x instanceof RegExp ? x.test(label) : String(x).toLowerCase() === String(label).toLowerCase(); });
+      } : null);
+      IXN = items.length;
+    }
+    return IX;
+  }
+  function relIx(e) { var k = RELEVANCE.indexOf(relOf(e)); return k < 0 ? RELEVANCE.length : k; }
+  function ixOrder(a, b) {
+    var x = IX.e[a], y = IX.e[b], kx = keyOf(x), ky = keyOf(y);
+    return (kx === ky ? 0 : kx < ky ? -1 : 1) || relIx(x) - relIx(y) || (L.year(x.date) || 9999) - (L.year(y.date) || 9999) || AZ(String(x.title), String(y.title));
+  }
+  function kwSaid(w) { return (w.kind === 'author' ? 'the author ' : w.kind === 'word' ? 'the word ' : 'the subject ') + '“' + w.label + '”'; }
+  function libName() { return (SW.$('#view-library .view-title') || {}).textContent || C.label || 'Library'; }
+  // T: { key, trail: [{ id, by }] }, by the keyword that led to the card (the first card's, the index's)
+  function threadSaid(T) {
+    var ix = index(), last = T.trail[T.trail.length - 1], prev = T.trail[T.trail.length - 2];
+    var how = !last ? '' : prev ? '“' + ix.e[prev.id].title + '” refers to “' + ix.e[last.id].title + '” by ' + kwSaid(ix.words[last.by]) + '.'
+      : T.key ? 'The keyword index gives “' + ix.e[last.id].title + '” as a place for ' + kwSaid(ix.words[T.key]) + '.' : '“' + ix.e[last.id].title + '”.';
+    return how + ' ' + (B.title || B.name || 'The bench') + ', ' + libName() + ', ' + SW.fmtDate(SW.today()) + '.';
+  }
+  function threadCanvas(T) {
+    var ix = index(), CW = 1560, M = 40, cw = 720, ch = 236 * cw / 480, CH = Math.round(M + ch + 104), cv = document.createElement('canvas');
+    cv.width = CW; cv.height = CH;
+    var g = cv.getContext('2d'), last = T.trail[T.trail.length - 1], prev = T.trail[T.trail.length - 2];
+    g.fillStyle = '#efe9da'; g.fillRect(0, 0, CW, CH);
+    if (prev) cardOn(g, ix.e[prev.id], M, M, cw);
+    else if (T.key) kwCardOn(g, ix.words[T.key], L.entryCards(ix, T.key, ixOrder).map(function (id) { return ix.e[id]; }), M, M, cw);
+    cardOn(g, ix.e[last.id], prev || T.key ? M + cw + M : M, M, cw);
+    g.font = '20px system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'; g.fillStyle = '#5d564a'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    fitLines(g, threadSaid(T), CW - 2 * M, 2).forEach(function (t, i) { g.fillText(t, M, M + ch + 46 + i * 28); });
+    return { canvas: cv, w: CW, h: CH };
+  }
+  function blobOf(cv, type, q) { return new Promise(function (ok, no) { cv.toBlob(function (bl) { if (bl) ok(bl); else no(new Error('the picture could not be made')); }, type, q); }); }
+  L.threadPicture = function (T) { var p = threadCanvas(T); return blobOf(p.canvas, 'image/png').then(function (bl) { return { blob: bl, w: p.w, h: p.h }; }); };
+  L.threadPDF = function (T) {
+    var p = threadCanvas(T);
+    return blobOf(p.canvas, 'image/jpeg', 0.93).then(function (bl) { return bl.arrayBuffer(); }).then(function (buf) {
+      return new Blob([L.pdfOfJpeg(new Uint8Array(buf), p.w, p.h, 'Two cards: ' + T.trail.slice(-2).map(function (t) { return index().e[t.id].title; }).join(' / '))], { type: 'application/pdf' });
+    });
+  };
+  // the whole thread as a document, for Word, Markdown and My notes: the keyword and its places, then each card
+  // with its reference, how it was reached and its link
+  function threadDoc(T) {
+    var ix = index(), blocks = [];
+    if (T.key) blocks.push({ type: 'p', text: 'Entered by ' + kwSaid(ix.words[T.key]) + ', for which the keyword index gives ' + L.entryCards(ix, T.key, ixOrder).map(function (id) { return '“' + ix.e[id].title + '”'; }).join('; ') + '.' });
+    T.trail.forEach(function (t, i) {
+      var e = ix.e[t.id];
+      blocks.push({ type: 'h2', text: (i + 1) + '. ' + e.title });
+      blocks.push({ type: 'p', text: L.citation(e).text });
+      if (i && t.by) blocks.push({ type: 'p', text: 'Reached from “' + ix.e[T.trail[i - 1].id].title + '” by ' + kwSaid(ix.words[t.by]) + '.' });
+      blocks.push({ type: 'p', text: linkTo(e.id) });
+    });
+    return { title: 'A thread through the ' + libName(), subtitle: (B.title || B.name || '') + ', ' + SW.fmtDate(SW.today()), blocks: blocks };
+  }
+  function saveBlob(bl, name) {
+    var u = URL.createObjectURL(bl), el = SW.el('a', { href: u, download: name });
+    document.body.appendChild(el); el.click(); el.remove();
+    setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
+  }
+  function kwCard(w, places) {
+    return '<div class="lib-ccard lib-kwcard"><div class="lib-face lib-front"><div class="lib-cc-top"><span class="lib-cc-code" style="cursor:default">KEYWORD INDEX</span></div>' +
+      '<div class="lib-kw-w">' + esc(w.label) + '</div><div class="lib-kw-n">' + w.ids.length + (w.ids.length === 1 ? ' work' : ' works') + (w.kind === 'subject' ? ' under this subject' : w.kind === 'author' ? ' by this author' : ' with this word in the title') + '; its places:</div>' +
+      '<ol class="lib-kw-p">' + places.map(function (e) { return '<li><button data-go="' + esc(e.id) + '" title="To this card">' + esc(L.callNo(e)) + '&nbsp; ' + esc(e.title) + '</button></li>'; }).join('') + '</ol>' +
+      '<span class="lib-cc-hole" aria-hidden="true"></span></div></div>';
+  }
+  function showThread(from) {
+    var ix = index(), T = { key: null, trail: from && ix.e[from] ? [{ id: from, by: null }] : [] };
+    var d = SW.el('dialog', { class: 'tray-big lib-dlg lib-thread' });
+    d.innerHTML = '<div class="tray-bighead"><b>The keyword index</b><span class="faint">in by a keyword, on by what each card refers to</span><button class="icon-btn" data-x title="Close (Esc)" style="margin-left:auto">✕</button></div>' +
+      '<div class="lib-th-in"><label class="lib-th-q">Keyword <input type="search" autocomplete="off" spellcheck="false" placeholder="a subject, a word of a title, an author"></label><div class="lib-th-kws"></div></div>' +
+      '<ol class="lib-th-trail"></ol><div class="lib-two-cards"></div><p class="lib-th-how"></p><div class="lib-th-refs"></div>' +
+      '<div class="lib-two-acts"><button type="button" class="btn" data-th="copy" title="The two cards as a picture, to paste">Copy as image</button>' +
+      '<button type="button" class="btn" data-th="png" title="The two cards as a picture, as a file">⤓ PNG</button>' +
+      '<button type="button" class="btn" data-th="pdf" title="The two cards on a page, as a PDF">⤓ PDF</button><span class="sep"></span><span class="faint">the thread:</span><span class="lib-th-exp"></span></div>' +
+      '<p class="hint lib-two-msg" role="status" aria-live="polite"></p>';
+    document.body.appendChild(d);
+    var q = SW.$('.lib-th-q input', d);
+    function say(t) { SW.$('.lib-two-msg', d).textContent = t; }
+    function name() { return SW.slug('thread-' + T.trail.slice(-2).map(function (t) { return t.id; }).join('-')); }
+    function seen() { var s = {}; T.trail.forEach(function (t) { s[t.id] = 1; }); return s; }
+    function chips() {
+      var t = q.value.trim().toLowerCase(), keys = Object.keys(ix.words);
+      var hit = keys.filter(function (k) { return !t || ix.words[k].label.toLowerCase().indexOf(t) >= 0; });
+      var kind = { subject: 0, author: 1, word: 2 };
+      hit.sort(function (a, b) {
+        var A = ix.words[a], Z = ix.words[b], sa = t && A.label.toLowerCase().indexOf(t) === 0 ? 0 : 1, sz = t && Z.label.toLowerCase().indexOf(t) === 0 ? 0 : 1;
+        return sa - sz || kind[A.kind] - kind[Z.kind] || Z.ids.length - A.ids.length || AZ(A.label, Z.label);
+      });
+      SW.$('.lib-th-kws', d).innerHTML = hit.length ? hit.slice(0, 18).map(function (k) { var w = ix.words[k]; return '<button class="btn lib-th-kw' + (k === T.key ? ' on' : '') + '" data-kw="' + esc(k) + '" title="' + esc(kwSaid(w)) + '">' + esc(w.label) + ' <span class="faint">' + w.ids.length + '</span></button>'; }).join('') + (hit.length > 18 ? '<span class="faint"> and ' + (hit.length - 18) + ' more: type to narrow</span>' : '')
+        : '<span class="faint">' + (keys.length ? 'No keyword has that in it.' : 'This library has no keywords yet: no subject, no author of two works and no word shared by two titles.') + '</span>';
+    }
+    function paint() {
+      var last = T.trail[T.trail.length - 1], prev = T.trail[T.trail.length - 2], places = T.key ? L.entryCards(ix, T.key, ixOrder).map(function (id) { return ix.e[id]; }) : [];
+      SW.$('.lib-th-trail', d).innerHTML = (T.key ? '<li><span class="lib-th-step lib-th-key">' + esc(ix.words[T.key].label) + '</span></li>' : '') +
+        T.trail.map(function (t, i) { return '<li>' + (i && t.by ? '<span class="lib-th-by">' + esc(ix.words[t.by].label) + '</span>' : '') + '<button class="lib-th-step' + (i === T.trail.length - 1 ? ' on' : '') + '" data-back="' + i + '" title="' + esc(ix.e[t.id].title) + '">' + esc(L.callNo(ix.e[t.id]) || ix.e[t.id].id) + '</button></li>'; }).join('');
+      var left = prev ? catCard(ix.e[prev.id]) : T.key ? kwCard(ix.words[T.key], places) : '';
+      SW.$('.lib-two-cards', d).innerHTML = (left ? '<div class="lib-two-slot">' + left + '</div>' : '') + (last ? '<div class="lib-two-slot">' + catCard(ix.e[last.id]) + '</div>' : (left ? '<div class="lib-two-slot lib-th-empty"><span>Choose one of the keyword’s places.</span></div>' : ''));
+      SW.$('.lib-two-cards', d).hidden = !left && !last;
+      T.trail.slice(-2).forEach(function (t) { if (FLIP[t.id]) fillBack(t.id, d); });
+      SW.$('.lib-th-how', d).textContent = last ? threadSaid(T).replace(/\s+[^.]*, [^.]*, [^.]*\.$/, '') : T.key ? '' : 'Type or choose a keyword. The index gives up to four cards for it; each card then refers to others.';
+      var refs = last ? L.cardRefs(ix, last.id, seen(), ixOrder, 6) : [];
+      SW.$('.lib-th-refs', d).innerHTML = last ? '<span class="lib-th-rl">This card refers to</span>' + (refs.length ? refs.map(function (r) { var e = ix.e[r.id]; return '<button class="btn lib-th-ref" data-go="' + esc(r.id) + '" data-by="' + esc(r.by) + '" title="' + esc(e.title + (e.author ? ', ' + e.author : '')) + '"><span class="lib-th-by">' + esc(ix.words[r.by].label) + '</span> ' + esc(L.callNo(e) || e.id) + ' <span class="lib-th-rt">' + esc(String(e.title).slice(0, 46)) + (String(e.title).length > 46 ? '…' : '') + '</span></button>'; }).join('') : '<span class="faint"> no card you have not been to.</span>') : '';
+      SW.$$('[data-th]', d).forEach(function (b) { b.disabled = !last; });
+      chips(); say('');
+    }
+    SW.$('.lib-th-exp', d).appendChild(SW.exportButtons(function () { return threadDoc(T); }, function () { return name(); }));
+    q.addEventListener('input', chips);
+    q.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { var f = SW.$('.lib-th-kw', d); if (f) f.click(); ev.preventDefault(); } });
+    d.addEventListener('close', function () { d.remove(); });
+    d.addEventListener('click', function (ev) {
+      if (ev.target === d || ev.target.closest('[data-x]')) { d.close(); return; }
+      var kb = ev.target.closest('[data-kw]'); if (kb) { T.key = kb.dataset.kw; T.trail = []; paint(); return; }
+      var bk = ev.target.closest('[data-back]'); if (bk) { T.trail = T.trail.slice(0, +bk.dataset.back + 1); paint(); return; }
+      var go = ev.target.closest('[data-go]'); if (go) { T.trail.push({ id: go.dataset.go, by: go.dataset.by || T.key }); paint(); return; }
+      var tn = ev.target.closest('[data-turn]');
+      if (tn) { var face = tn.closest('[data-face]'), code = face.dataset.face; FLIP[code] = !FLIP[code]; face.classList.toggle('flipped', !!FLIP[code]); if (FLIP[code]) fillBack(code, d); return; }
+      var an = ev.target.closest('[data-addnote]'); if (an) { d.close(); addNote(an.dataset.addnote); return; }
+      var r = ev.target.closest('[data-lib]'); if (r) { d.close(); L.open(r.dataset.lib); return; }
+      var k = (ev.target.closest('[data-th]') || { dataset: {} }).dataset.th; if (!k || !T.trail.length) return;
+      if (k === 'png') L.threadPicture(T).then(function (p) { saveBlob(p.blob, name() + '.png'); say('Saved as ' + name() + '.png.'); }, function (err) { say('Could not make the picture (' + err.message + ').'); });
+      else if (k === 'pdf') L.threadPDF(T).then(function (bl) { saveBlob(bl, name() + '.pdf'); say('Saved as ' + name() + '.pdf.'); }, function (err) { say('Could not make the PDF (' + err.message + ').'); });
+      else if (k === 'copy') {
+        if (!navigator.clipboard || !root.ClipboardItem) { say('This browser cannot copy a picture. ⤓ PNG gives it as a file.'); return; }
+        // the picture is promised to the clipboard at once, so that the click still stands when it is ready (Safari)
+        navigator.clipboard.write([new root.ClipboardItem({ 'image/png': L.threadPicture(T).then(function (p) { return p.blob; }) })]).then(function () { say('The picture is copied: paste it into a message or a document.'); }, function (err) { say('Could not copy the picture (' + err.message + '). ⤓ PNG gives it as a file.'); });
+      }
+    });
+    paint();
+    d.showModal();
+    if (!from) q.focus();
+    return d;
+  }
+  L.showThread = showThread;
   // a work on the To read shelf as a line of the list
   function loanRow(e) {
     var cur = onLoan(e.id) || {};
@@ -1328,7 +1612,7 @@
         '<div class="toolbar lib-bar"><input type="search" class="lib-q" placeholder="Search the library" aria-label="Search the library" value="' + esc(F.q) + '">' +
         '<label class="lib-show faint"' + (F.show === 'loans' ? ' hidden' : '') + '>Show <select aria-label="Show">' + [['all', 'All works'], ['held', 'Held']].concat(m.items.some(isPrivate) ? [['group', 'For the group']] : []).concat([['out', 'Linked']]).concat((m.adds || []).length ? [['added', 'Added']] : []).map(function (s) { return '<option value="' + s[0] + '"' + (F.show === s[0] ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select></label>' +
         '<label class="lib-order faint">Order <select aria-label="Order">' + ORDERS.filter(function (o) { return (o[0] !== 'lang' || m.items.some(function (e) { return e.lang; })) && (o[0] !== 'rating' || canSortRating()) && (o[0] !== 'relevance' || hasRel) && (o[0] !== 'listed' || !hasRel); }).map(function (o) { return '<option value="' + o[0] + '"' + (F.order === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
-        '<span class="im-seg lib-views" role="group" aria-label="View"><button class="btn' + (F.view !== 'list' && F.view !== 'notes' && F.view !== 'cat' && F.view !== 'gallery' ? ' on' : '') + '" data-libview="icons" title="Covers on a shelf" aria-label="Covers">▦</button><button class="btn' + (F.view === 'list' ? ' on' : '') + '" data-libview="list" title="A list" aria-label="List">☰</button><button class="btn' + (F.view === 'notes' ? ' on' : '') + '" data-libview="notes" title="The group’s notes on these works" aria-label="Notes">✎</button><button class="btn' + (F.view === 'cat' ? ' on' : '') + '" data-libview="cat" title="A card catalogue, in drawers" aria-label="Catalogue"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" style="vertical-align:-2px"><rect x="2" y="2" width="12" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 8h12M6.5 5h3M6.5 11h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button><button class="btn' + (F.view === 'gallery' ? ' on' : '') + '" data-libview="gallery" title="A gallery: the works on the left, the one chosen shown on the right" aria-label="Gallery"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" style="vertical-align:-2px"><rect x="1.5" y="2" width="13" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 2v12M3 5h1.5M3 8h1.5M3 11h1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button></span>' +
+        '<span class="im-seg lib-views" role="group" aria-label="View"><button class="btn' + (F.view !== 'list' && F.view !== 'notes' && F.view !== 'cat' && F.view !== 'gallery' ? ' on' : '') + '" data-libview="icons" title="Covers on a shelf" aria-label="Covers">▦</button><button class="btn' + (F.view === 'list' ? ' on' : '') + '" data-libview="list" title="A list" aria-label="List">☰</button><button class="btn' + (F.view === 'notes' ? ' on' : '') + '" data-libview="notes" title="The group’s notes on these works" aria-label="Notes">✎</button><button class="btn' + (F.view === 'cat' ? ' on' : '') + '" data-libview="cat" title="Zettelkasten (slip box): the works as cards in drawers" aria-label="Zettelkasten (slip box)"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" style="vertical-align:-2px"><rect x="2" y="2" width="12" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 8h12M6.5 5h3M6.5 11h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button><button class="btn' + (F.view === 'gallery' ? ' on' : '') + '" data-libview="gallery" title="A gallery: the works on the left, the one chosen shown on the right" aria-label="Gallery"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" style="vertical-align:-2px"><rect x="1.5" y="2" width="13" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 2v12M3 5h1.5M3 8h1.5M3 11h1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button></span>' +
         '<span class="im-seg lib-sizes" role="group" aria-label="Cover size">' + [['s', 'Small covers'], ['m', 'Medium covers'], ['l', 'Large covers']].map(function (z) { return '<button class="btn' + (F.size === z[0] ? ' on' : '') + '" data-libsize="' + z[0] + '" title="' + z[1] + '" aria-label="' + z[1] + '">' + z[0].toUpperCase() + '</button>'; }).join('') + '</span>' +
         '<button class="btn ghost lib-fbtn" data-fpane title="Show or hide the filters" aria-label="Filters" aria-pressed="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/></svg></button>' +
         '<button class="btn ghost lib-help" title="How the Library works" aria-label="How the Library works">?</button>' +
@@ -1400,6 +1684,8 @@
           var cc = ev.target.closest('[data-catcard]'); if (cc) { CAT.card = +cc.dataset.catcard; list(view); tray0(); return; }
           var cn = ev.target.closest('[data-catnav]'); if (cn) { catMove(+cn.dataset.catnav); list(view); tray0(); return; }
           if (ev.target.closest('[data-catclose]')) { CAT.open = -1; list(view); return; }
+          if (ev.target.closest('[data-catkw]')) { showThread(); return; }
+          var cf = ev.target.closest('[data-catfrom]'); if (cf) { showThread(cf.dataset.catfrom); return; }
           var ca = ev.target.closest('[data-cardall]'); if (ca) { if (!ev.cardAll && cardLines(ca.dataset.cardall).length) { ev.cardAll = true; showCardAll(ca.dataset.cardall); } return; }
           var cl = ev.target.closest('[data-cardloan]');
           if (cl) { var cm = cl.parentNode.querySelector('.lib-loanmenu'), card = cl.closest('.lib-card'); cm.hidden = !cm.hidden; cl.setAttribute('aria-expanded', cm.hidden ? 'false' : 'true'); card.classList.toggle('menu-open', !cm.hidden); return; }
@@ -1452,17 +1738,22 @@
     SW.guideAdd('library', [C.label || 'The Library', [
       ['What it holds', '<p>The secondary literature on the project: the books, articles, talks, podcasts and documentaries the group reads and cites. Each entry has a record. Some have a file held here, some a file the group keeps privately, and some a link to where the work is published.</p>'],
       ['Finding a work', ul([
-        '<b>▦</b> shows covers on a shelf, small, medium or large (<b>S M L</b>), <b>☰</b> a list, and the drawer button a card catalogue: drawers by author, title, subject (the tags) or relevance, with a typed card for each work. Pull out a drawer, flick through with the arrow keys, open a work with Enter, and close the drawer with Escape. A search opens the drawer holding the first it finds. A preprint and a key work carry a badge in each, and in the box. A cover is drawn from the kind of work, or is an image of it where the entry has one.',
+        '<b>▦</b> shows covers on a shelf, small, medium or large (<b>S M L</b>), <b>☰</b> a list, and the drawer button the Zettelkasten (slip box): drawers by author, title, subject (the tags) or relevance, with a typed card for each work. Pull out a drawer, flick through with the arrow keys, open a work with Enter, and close the drawer with Escape. A search opens the drawer holding the first it finds. A preprint and a key work carry a badge in each, and in the box. A cover is drawn from the kind of work, or is an image of it where the entry has one.',
         '<b>Order</b> sorts by author, title, date, kind or language, or as the library lists them. Where entries say how far they concern the subject, <b>By relevance</b> comes first: key works, then Essential, High, Medium, Low, Minimal and Not Checked, by author within each. Your choice of view, size and order is kept in this browser.',
         'The search reads the title, author, date, kind, note, licence, source, language and tags. The export icon in a work’s box gives it as RIS (which Zotero, EndNote and Mendeley open) or BibTeX, downloaded or copied for Zotero’s Import from Clipboard. <b>Show</b> narrows to the works held here, those for the group, those linked to where they are published, or those with notes. <b>Library</b> and <b>To read</b> above it switch between the whole library and your own shelf.',
         '<b>Filters</b> beside the list narrow by kind, relevance, language, rating, decade, author and tag, each value with its count. A work’s rating is the group’s average to the nearest star, and Rating shows once a work in the group has one. Several values in one group widen it, and each group narrows the others. <b>Clear these filters</b> takes them all off.'])],
+      ['The Zettelkasten', '<p><i>Zettelkasten</i> is German for a box of slips. The view takes its name from the one kept by the sociologist Niklas Luhmann (1927–1998): about 90,000 handwritten cards in two collections, the first of about 23,000 cards made between about 1951 and 1962, the second of about 67,000 from 1963 to 1997 (Schmidt 2018). Each of his cards had a number and a fixed place in the box, and cards referred to one another by those numbers. He went in through a keyword index, which gave only one to four places for a term, and from a card found there he followed its references to others, often in a distant part of the box and on another subject. Luhmann (1981) wrote that such a box can tell its keeper something only if it can surprise him.</p>' +
+        '<p><b>▤ Keyword index</b> models that way through the Library. Its keywords are the Library’s subjects (the tags), any author of two works or more, and any word shared by two titles or more. A keyword gives up to four places: the key works and the most relevant first. Each card then refers to up to six others: for each of its keywords, the work under that keyword that has the most keywords the card lacks, so that a reference leads away from where the reader is. A card already visited is not offered again. The steps taken are listed above the cards, and a click on one goes back to it. <b>References →</b> under a card in a drawer starts from that card.</p>' +
+        '<p>The model differs from Luhmann’s box in two ways. His cards were notes of his own, and here a card is a work, with the group’s notes on its back. He wrote each reference by hand; the Library’s records hold none, so these are worked out from subjects, titles and authors.</p>' +
+        '<p>The two cards shown, the one come from and the one arrived at, can be copied as a picture or saved as a PNG or a PDF. The whole thread exports to Word or Markdown with each work’s reference, how it was reached and its link, or goes into My notes.</p>' +
+        '<p class="hint">Luhmann, N. (1981) ‘Kommunikation mit Zettelkästen: Ein Erfahrungsbericht’, in Baier, H., Kepplinger, H. M. and Reumann, K. (eds) <i>Öffentliche Meinung und sozialer Wandel</i>. Opladen: Westdeutscher Verlag, pp. 222–228. Schmidt, J. F. K. (2018) ‘Niklas Luhmann’s Card Index: The Fabrication of Serendipity’, <i>Sociologica</i>, 12(1), pp. 53–60. doi: 10.6092/issn.1971-8853/8350.</p>'],
       ['Opening a work', ul([
         'Click a cover or a row: the record opens in a box over the bench, with its citation (<b>Copy</b> copies it), the file where you can read it, and a link to where it is published.',
         'A work may have other forms, such as a transcript: a button below it opens one under the work, so you can read it while a recording plays.',
         'PDFs, text, Markdown, HTML, images, audio and video show in the box. Any other file can be downloaded.',
         'A work linked on YouTube, Vimeo or the Internet Archive plays in the box. Where the group also holds a file, the file comes first and <b>▶ Play from…</b> opens the other. If an uploader has turned this off, the player says so, and the link above still goes to it.',
         '<b>For the group</b> means the group keeps a copy in its private repository. A member with a GitHub token (⚙ Settings) opens it here; anyone else sees the record and the link.',
-        'A library card, and a card in the catalogue, turns over with <b>↻</b> to show the group’s notes on the work scribbled on its back, and <b>Add Annotation</b> there writes one. Without the group’s token it stays a draft in this browser.',
+        'A library card, and a card in the Zettelkasten, turns over with <b>↻</b> to show the group’s notes on the work scribbled on its back, and <b>Add Annotation</b> there writes one. Without the group’s token it stays a draft in this browser.',
         '<b>What’s new</b> lists works on your To read shelf due back within the week, and those that went back in the last week.',
         '<b>To read</b> is your own shelf. Check a work out from its box for one, two or three months, and it carries a due stamp on its cover. To read shows a library card for each, where you renew it, take the date away or return it; past its date it goes back. Below the cards, your reading log lists every work you have had out, with your rating, and <b>Your notes</b> opens the notes you have written on works in the library. It is kept in this browser. With the group’s Hypothesis token it follows you to your other browsers and the group’s members can see it, and a work’s card and box show who else in the group has it out.',
         'Members of the group set a work’s <b>relevance</b> with the drop-down in its box, which orders <b>By relevance</b> for the group, and add <b>tags</b> there, taking them off with ×. The tags are shared with the group, and <b>Filters</b> and the search read them.',
