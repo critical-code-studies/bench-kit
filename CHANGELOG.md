@@ -1,6 +1,6 @@
 # Changelog: bench-kit
 
-## Unreleased
+## 1.9.18 (2026-12-21)
 
 - **The Zettelkasten can be shared** (David, via kuki: "is there a way to share the Zettelkasten?", "if not bench-kit should implement it"): the pair of cards could be sent as a picture and the thread as a document, but no link opened the Zettelkasten itself. **Share** in its box gives one, through the system's share sheet or copied: `?tab=library&zk=…` opens the Library's drawers and the box at the same keyword with the same cards followed (`L.threadCode`, `L.threadFrom`). A card since taken out of the Library ends the thread before it.
 - **The box is headed "Zettelkasten (keyword index)"** (David: "do you call the modal for Zettelkasten - \"Zettelkasten\"?", "if not you should", "put keyword index next to it in brackets"). It was headed "The keyword index".
