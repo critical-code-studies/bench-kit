@@ -1,5 +1,9 @@
 # Changelog: bench-kit
 
+## Unreleased
+
+- **A shorter link to the Zettelkasten** (David: "shorten the share link"; the Kuki bench had noted `%253A`): Share encoded each part of a thread and joined them with commas, and the address then encoded the whole again, so a colon was written `%253A` and each comma `%2C`. The parts are now joined by `~`, which an address carries as it is, and are encoded once: `?tab=library&zk=w%3Aebersolt~STEVENS-2022` where 1.9.18 gave `?tab=library&zk=w%253Aebersolt%2CSTEVENS-2022%2C`. A link made by 1.9.18 still opens.
+
 ## 1.9.18 (2026-12-21)
 
 - **The Zettelkasten can be shared** (David, via kuki: "is there a way to share the Zettelkasten?", "if not bench-kit should implement it"): the pair of cards could be sent as a picture and the thread as a document, but no link opened the Zettelkasten itself. **Share** in its box gives one, through the system's share sheet or copied: `?tab=library&zk=…` opens the Library's drawers and the box at the same keyword with the same cards followed (`L.threadCode`, `L.threadFrom`). A card since taken out of the Library ends the thread before it.

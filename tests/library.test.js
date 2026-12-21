@@ -49,9 +49,14 @@
       T.eq('each author of a record is a keyword, two spellings one person, named by the fullest', Object.keys(px.words).sort().map(function (k) { return k + ' = ' + px.words[k].label + ' ' + px.words[k].ids.join('+'); }), ['a:ebersolt, simon = シモン・エベルソルト Simon Ebersolt p2+p3', 'a:kuki, shuzo = Kuki, Shūzō 九鬼周造 p1+p2']);
       T.eq('without a reader of names, the authors of a record are still taken one by one', Object.keys(L.keywordIndex([{ id: 'q1', title: 'One', author: 'A. One; B. Two' }, { id: 'q2', title: 'Two', author: 'B. Two and A. One' }]).words).sort(), ['a:a. one', 'a:b. two']);
       var th = { key: 's:opera', trail: [{ id: 'k1', by: 's:opera' }, { id: 'k6', by: 's:opera' }, { id: 'k3', by: 's:law' }] }, tc = L.threadCode(th);
-      T.eq('a thread as text for a link, and read back', [tc, JSON.stringify(L.threadFrom(tc, zx))], ['s%3Aopera,k1,,k6,,k3,s%3Alaw', JSON.stringify(th)]);
+      T.eq('a thread as text for a link, and read back', [tc, JSON.stringify(L.threadFrom(tc, zx))], ['s:opera~k1~~k6~~k3~s:law', JSON.stringify(th)]);
+      T.eq('a link made by 1.9.18, its parts encoded and joined by commas, is still read', JSON.stringify(L.threadFrom('s%3Aopera,k1,,k6,,k3,s%3Alaw', zx)), JSON.stringify(th));
+      T.eq('a keyword alone, and nothing at all, each keep one ~', [L.threadCode({ key: 's:opera', trail: [] }), L.threadCode({ key: null, trail: [] }), JSON.stringify(L.threadFrom('s:opera~', zx)), JSON.stringify(L.threadFrom('~', zx))], ['s:opera~', '~', '{"key":"s:opera","trail":[]}', '{"key":null,"trail":[]}']);
+      var odd = L.keywordIndex([{ id: 'o~1', title: 'One', tags: ['50% ~ off, now'] }, { id: 'o2', title: 'Two', tags: ['50% ~ off, now'] }]), ot = { key: 's:50% ~ off, now', trail: [{ id: 'o~1', by: 's:50% ~ off, now' }] };
+      T.eq('a %, a ~ and a comma inside a keyword or a code come back as written', [L.threadCode(ot), JSON.stringify(L.threadFrom(L.threadCode(ot), odd))], ['s:50%25 %7E off, now~o%7E1', JSON.stringify(ot)]);
+      T.eq('as an address carries it: once encoded, and read back', JSON.stringify(L.threadFrom(decodeURIComponent(encodeURIComponent(L.threadCode(ot))), odd)), JSON.stringify(ot));
       T.eq('a thread from a card, with no keyword', JSON.stringify(L.threadFrom(L.threadCode({ key: null, trail: [{ id: 'k2', by: null }] }), zx)), '{"key":null,"trail":[{"id":"k2","by":null}]}');
-      T.eq('a card no longer in the library ends the thread before it; a keyword no longer there is left out', JSON.stringify(L.threadFrom('s%3Agone,k1,,zz,,k3,', zx)), '{"key":null,"trail":[{"id":"k1","by":null}]}');
+      T.eq('a card no longer in the library ends the thread before it; a keyword no longer there is left out', JSON.stringify(L.threadFrom('s:gone~k1~~zz~~k3', zx)), '{"key":null,"trail":[{"id":"k1","by":null}]}');
       T.eq('a link with nothing in it opens at the index', JSON.stringify(L.threadFrom('.', zx)), '{"key":null,"trail":[]}');
       T.eq('a card with no keyword refers to nothing, and no more than asked for are given', [L.cardRefs(L.keywordIndex([{ id: 'x', title: 'Alone' }]), 'x').length, L.cardRefs(zx, 'k1', {}, az, 1).length], [0, 1]);
       // a picture as a one-page PDF: the table of offsets points at each object

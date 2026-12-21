@@ -23,7 +23,8 @@
  *   (['openalex-fulltext'], or /^openalex-/): a tag a tool wrote, which is no subject.
  * The manifest: { title, intro, items: [entry] }. An entry:
  *   id        its code, unchanging: links (?tab=library&lib=<id>) and the group's copies point at it. A link
- *             with zk= opens the drawers and the Zettelkasten's box at a keyword and a thread (L.threadCode)
+ *             with zk= opens the drawers and the Zettelkasten's box at a keyword and a thread (L.threadCode:
+ *             ?tab=library&zk=s%3Aopera~<id>~~<id>~s%3Alaw)
  *   title, author, date, kind (book, article, chapter, letter, edition, parallel text…; a filter), lang, note
  *   contributor  others who made the work, as one line; in, publisher, pages, doi, extent: where it appeared,
  *             for its record and its citation; citation: the citation as written, in place of the one built
@@ -1014,16 +1015,20 @@
     return giv ? fam + ', ' + giv.replace(/\./g, '') : fam;
   };
   // a thread as text for a link: its keyword, then each card's code and the keyword it was reached by (nothing where
-  // that is the thread's own), each part encoded and the parts joined by commas
+  // that is the thread's own), joined by ~, which an address carries as it is; a % or a ~ inside a part is written
+  // %25 or %7E. The address then encodes the whole once (SW.permalink), where each part was once encoded as well.
   L.threadCode = function (T) {
     var out = [T.key || ''];
     (T.trail || []).forEach(function (t) { out.push(t.id, t.by && t.by !== T.key ? t.by : ''); });
-    return out.map(encodeURIComponent).join(',');
+    while (out.length > 1 && out[out.length - 1] === '') out.pop();
+    var s = out.map(function (x) { return String(x).replace(/%/g, '%25').replace(/~/g, '%7E'); }).join('~');
+    return s.indexOf('~') < 0 ? s + '~' : s;   // one ~ at least: the mark of this form
   };
   // and read back against an index: a card that is no longer there ends the thread before it, and a keyword that is
   // no longer there is left out
   L.threadFrom = function (code, ix) {
-    var p = String(code == null ? '' : code).split(',').map(function (x) { try { return decodeURIComponent(x); } catch (e) { return ''; } });
+    // parts joined by ~; a link made by 1.9.18 joined them by commas, each part encoded
+    var s = String(code == null ? '' : code), p = (s.indexOf('~') >= 0 ? s.split('~') : s.split(',')).map(function (x) { try { return decodeURIComponent(x); } catch (e) { return ''; } });
     var T = { key: p[0] && ix.words[p[0]] ? p[0] : null, trail: [] };
     for (var i = 1; i < p.length; i += 2) {
       if (!p[i] || !ix.e[p[i]]) break;
