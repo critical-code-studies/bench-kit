@@ -22,7 +22,8 @@
  *   keywordsSkip: keywords left out of the Zettelkasten's keyword index, as words or regular expressions
  *   (['openalex-fulltext'], or /^openalex-/): a tag a tool wrote, which is no subject.
  * The manifest: { title, intro, items: [entry] }. An entry:
- *   id        its code, unchanging: links (?tab=library&lib=<id>) and the group's copies point at it
+ *   id        its code, unchanging: links (?tab=library&lib=<id>) and the group's copies point at it. A link
+ *             with zk= opens the drawers and the Zettelkasten's box at a keyword and a thread (L.threadCode)
  *   title, author, date, kind (book, article, chapter, letter, edition, parallel text…; a filter), lang, note
  *   contributor  others who made the work, as one line; in, publisher, pages, doi, extent: where it appeared,
  *             for its record and its citation; citation: the citation as written, in place of the one built
@@ -84,6 +85,7 @@
   var esc = SW.esc, URL0 = C.url || 'library/library.json';
   var man = null, loading = null, addRead = false, F = { q: '', show: 'all', facets: {}, more: {}, view: SW.store.get('library.view', '') || C.view || 'icons', order: SW.store.get('library.order', '') || C.order || 'author', size: SW.store.get('library.size', '') || C.size || 'm' };
   var Q0 = SW.readQuery ? SW.readQuery() : {};
+  if (Q0.zk != null) F.view = 'cat';   // a link to the Zettelkasten: its drawers, for this visit (the reader's own choice of view is kept)
 
   L.load = function () {
     if (man && (addRead || !L.member())) return Promise.resolve(man);
@@ -982,7 +984,14 @@
     items.forEach(function (e) {
       ix.e[e.id] = e;
       (tags ? tags(e) : e.tags || []).forEach(function (t) { t = String(t).trim(); if (t) add('s:' + t.toLowerCase(), t, 'subject', e.id); });
-      var who = author ? author(e) : String(e.author || '').trim(); if (who) add('a:' + who.toLowerCase(), who, 'author', e.id);
+      // each author of the record: a name, or { key, label } where the bench's reader knows two spellings as one person
+      var who = author ? author(e) : String(e.author || '').split(/\s*;\s*|\s+and\s+|\s*&\s*/);
+      (Array.isArray(who) ? who : [who]).forEach(function (a) {
+        var label = String(a && a.label != null ? a.label : a || '').trim(); if (!label) return;
+        var key = 'a:' + String(a && a.key != null ? a.key : label).toLowerCase();
+        add(key, label, 'author', e.id);
+        if (ix.words[key] && label.length > ix.words[key].label.length) ix.words[key].label = label;   // the fullest form seen names the person
+      });
       wordsOf(e.title).forEach(function (w) { (tw[w] = tw[w] || []).push(e.id); });
     });
     Object.keys(tw).forEach(function (w) { if (tw[w].length >= 2 && tw[w].length <= most && !ix.words['s:' + w]) tw[w].forEach(function (id) { add('w:' + w, w, 'word', id); }); });
@@ -992,6 +1001,36 @@
     Object.keys(ix.words).forEach(function (k) { ix.words[k].ids.forEach(function (id) { (ix.of[id] = ix.of[id] || []).push(k); }); });
     Object.keys(ix.of).forEach(function (id) { ix.of[id].sort(function (a, b) { return rank[ix.words[a].kind] - rank[ix.words[b].kind] || ix.words[a].ids.length - ix.words[b].ids.length || (a < b ? -1 : 1); }); });
     return ix;
+  };
+  // a person's key, however the name is written: the romanised name without another script beside it, as family
+  // and given names, without accents or case ("Kuki, Shūzō 九鬼周造" and "Shûzô Kuki": kuki, shuzo). A name in one
+  // script only is its own key.
+  L.personKey = function (name) {
+    var r = exportName(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    if (!r) return '';
+    var c = r.indexOf(','), fam, giv;
+    if (c > 0) { fam = r.slice(0, c).trim(); giv = r.slice(c + 1).trim(); }
+    else { var w = r.split(' '); fam = w.pop(); giv = w.join(' '); }
+    return giv ? fam + ', ' + giv.replace(/\./g, '') : fam;
+  };
+  // a thread as text for a link: its keyword, then each card's code and the keyword it was reached by (nothing where
+  // that is the thread's own), each part encoded and the parts joined by commas
+  L.threadCode = function (T) {
+    var out = [T.key || ''];
+    (T.trail || []).forEach(function (t) { out.push(t.id, t.by && t.by !== T.key ? t.by : ''); });
+    return out.map(encodeURIComponent).join(',');
+  };
+  // and read back against an index: a card that is no longer there ends the thread before it, and a keyword that is
+  // no longer there is left out
+  L.threadFrom = function (code, ix) {
+    var p = String(code == null ? '' : code).split(',').map(function (x) { try { return decodeURIComponent(x); } catch (e) { return ''; } });
+    var T = { key: p[0] && ix.words[p[0]] ? p[0] : null, trail: [] };
+    for (var i = 1; i < p.length; i += 2) {
+      if (!p[i] || !ix.e[p[i]]) break;
+      var by = p[i + 1] || T.key;
+      T.trail.push({ id: p[i], by: by && ix.words[by] ? by : null });
+    }
+    return T;
   };
   // the places the index gives for a keyword: four at most, the first by order(a, b) (the bench's key works and
   // most relevant), as Luhmann's index gave one to four for a term and left the rest to the references
@@ -1104,7 +1143,9 @@
     var items = L.items();
     if (!IX || IXN !== items.length) {
       var sk = C && C.keywordsSkip, list = Array.isArray(sk) ? sk : sk ? [sk] : [];
-      IX = L.keywordIndex(items, plainTags, function (e) { return String(e.author || '').trim(); }, list.length ? function (label) {
+      IX = L.keywordIndex(items, plainTags, function (e) {
+        return String(e.author || '').split(/\s*;\s*|\s+and\s+|\s*&\s*/).map(function (n) { n = n.trim(); return n ? { key: L.personKey(n) || n, label: n } : null; }).filter(Boolean);
+      }, list.length ? function (label) {
         return list.some(function (x) { return x instanceof RegExp ? x.test(label) : String(x).toLowerCase() === String(label).toLowerCase(); });
       } : null);
       IXN = items.length;
@@ -1170,15 +1211,16 @@
       '<ol class="lib-kw-p">' + places.map(function (e) { return '<li><button data-go="' + esc(e.id) + '" title="To this card">' + esc(L.callNo(e)) + '&nbsp; ' + esc(e.title) + '</button></li>'; }).join('') + '</ol>' +
       '<span class="lib-cc-hole" aria-hidden="true"></span></div></div>';
   }
-  function showThread(from) {
-    var ix = index(), T = { key: null, trail: from && ix.e[from] ? [{ id: from, by: null }] : [] };
+  function showThread(from, T0) {
+    var ix = index(), T = T0 || { key: null, trail: from && ix.e[from] ? [{ id: from, by: null }] : [] };
     var d = SW.el('dialog', { class: 'tray-big lib-dlg lib-thread' });
-    d.innerHTML = '<div class="tray-bighead"><b>The keyword index</b><span class="faint">in by a keyword, on by what each card refers to</span><button class="icon-btn" data-x title="Close (Esc)" style="margin-left:auto">✕</button></div>' +
+    d.innerHTML = '<div class="tray-bighead"><b>Zettelkasten (keyword index)</b><span class="faint">in by a keyword, on by what each card refers to</span><button class="icon-btn" data-x title="Close (Esc)" style="margin-left:auto">✕</button></div>' +
       '<div class="lib-th-in"><label class="lib-th-q">Keyword <input type="search" autocomplete="off" spellcheck="false" placeholder="a subject, a word of a title, an author"></label><div class="lib-th-kws"></div></div>' +
       '<ol class="lib-th-trail"></ol><div class="lib-two-cards"></div><p class="lib-th-how"></p><div class="lib-th-refs"></div>' +
       '<div class="lib-two-acts"><button type="button" class="btn" data-th="copy" title="The two cards as a picture, to paste">Copy as image</button>' +
       '<button type="button" class="btn" data-th="png" title="The two cards as a picture, as a file">⤓ PNG</button>' +
-      '<button type="button" class="btn" data-th="pdf" title="The two cards on a page, as a PDF">⤓ PDF</button><span class="sep"></span><span class="faint">the thread:</span><span class="lib-th-exp"></span></div>' +
+      '<button type="button" class="btn" data-th="pdf" title="The two cards on a page, as a PDF">⤓ PDF</button><span class="sep"></span><span class="faint">the thread:</span><span class="lib-th-exp"></span>' +
+      '<button type="button" class="btn" data-th="share" title="A link that opens the Zettelkasten here: at this keyword, with the cards followed so far">' + (SW.SHARE_ICON || '') + ' Share</button></div>' +
       '<p class="hint lib-two-msg" role="status" aria-live="polite"></p>';
     document.body.appendChild(d);
     var q = SW.$('.lib-th-q input', d);
@@ -1207,7 +1249,7 @@
       SW.$('.lib-th-how', d).textContent = last ? threadSaid(T).replace(/\s+[^.]*, [^.]*, [^.]*\.$/, '') : T.key ? '' : 'Type or choose a keyword. The index gives up to four cards for it; each card then refers to others.';
       var refs = last ? L.cardRefs(ix, last.id, seen(), ixOrder, 6) : [];
       SW.$('.lib-th-refs', d).innerHTML = last ? '<span class="lib-th-rl">This card refers to</span>' + (refs.length ? refs.map(function (r) { var e = ix.e[r.id]; return '<button class="btn lib-th-ref" data-go="' + esc(r.id) + '" data-by="' + esc(r.by) + '" title="' + esc(e.title + (e.author ? ', ' + e.author : '')) + '"><span class="lib-th-by">' + esc(ix.words[r.by].label) + '</span> ' + esc(L.callNo(e) || e.id) + ' <span class="lib-th-rt">' + esc(String(e.title).slice(0, 46)) + (String(e.title).length > 46 ? '…' : '') + '</span></button>'; }).join('') : '<span class="faint"> no card you have not been to.</span>') : '';
-      SW.$$('[data-th]', d).forEach(function (b) { b.disabled = !last; });
+      SW.$$('[data-th]', d).forEach(function (b) { b.disabled = !last && b.dataset.th !== 'share'; });
       chips(); say('');
     }
     SW.$('.lib-th-exp', d).appendChild(SW.exportButtons(function () { return threadDoc(T); }, function () { return name(); }));
@@ -1223,7 +1265,13 @@
       if (tn) { var face = tn.closest('[data-face]'), code = face.dataset.face; FLIP[code] = !FLIP[code]; face.classList.toggle('flipped', !!FLIP[code]); if (FLIP[code]) fillBack(code, d); return; }
       var an = ev.target.closest('[data-addnote]'); if (an) { d.close(); addNote(an.dataset.addnote); return; }
       var r = ev.target.closest('[data-lib]'); if (r) { d.close(); L.open(r.dataset.lib); return; }
-      var k = (ev.target.closest('[data-th]') || { dataset: {} }).dataset.th; if (!k || !T.trail.length) return;
+      var k = (ev.target.closest('[data-th]') || { dataset: {} }).dataset.th; if (!k) return;
+      if (k === 'share') {
+        var last = T.trail[T.trail.length - 1];
+        SW.share({ title: 'Zettelkasten: ' + (last ? ix.e[last.id].title : T.key ? ix.words[T.key].label : libName()), url: SW.permalink({ tab: 'library', zk: L.threadCode(T) || '.' }) });
+        return;
+      }
+      if (!T.trail.length) return;
       if (k === 'png') L.threadPicture(T).then(function (p) { saveBlob(p.blob, name() + '.png'); say('Saved as ' + name() + '.png.'); }, function (err) { say('Could not make the picture (' + err.message + ').'); });
       else if (k === 'pdf') L.threadPDF(T).then(function (bl) { saveBlob(bl, name() + '.pdf'); say('Saved as ' + name() + '.pdf.'); }, function (err) { say('Could not make the PDF (' + err.message + ').'); });
       else if (k === 'copy') {
@@ -1234,7 +1282,7 @@
     });
     paint();
     d.showModal();
-    if (!from) q.focus();
+    if (!from && !T.trail.length) q.focus();
     return d;
   }
   L.showThread = showThread;
@@ -1729,6 +1777,7 @@
       // a picture that will not load: the drawn cover under it, or the row's mark
       SW.$('.lib-list', view).addEventListener('error', function (ev) { if (ev.target.classList && ev.target.classList.contains('lib-thumb')) ev.target.remove(); }, true);
       if (Q0.lib) { var id = Q0.lib; Q0.lib = null; L.open(id); }
+      else if (Q0.zk != null) { var zk = Q0.zk; Q0.zk = null; showThread(null, L.threadFrom(zk, index())); }
     }, function (e) { view.innerHTML = '<p class="pad badge err">' + esc(e.message) + '</p>'; });
   }
   var drawn = false;
@@ -1743,9 +1792,9 @@
         'The search reads the title, author, date, kind, note, licence, source, language and tags. The export icon in a work’s box gives it as RIS (which Zotero, EndNote and Mendeley open) or BibTeX, downloaded or copied for Zotero’s Import from Clipboard. <b>Show</b> narrows to the works held here, those for the group, those linked to where they are published, or those with notes. <b>Library</b> and <b>To read</b> above it switch between the whole library and your own shelf.',
         '<b>Filters</b> beside the list narrow by kind, relevance, language, rating, decade, author and tag, each value with its count. A work’s rating is the group’s average to the nearest star, and Rating shows once a work in the group has one. Several values in one group widen it, and each group narrows the others. <b>Clear these filters</b> takes them all off.'])],
       ['The Zettelkasten', '<p><i>Zettelkasten</i> is German for a box of slips. The view takes its name from the one kept by the sociologist Niklas Luhmann (1927–1998): about 90,000 handwritten cards in two collections, the first of about 23,000 cards made between about 1951 and 1962, the second of about 67,000 from 1963 to 1997 (Schmidt 2018). Each of his cards had a number and a fixed place in the box, and cards referred to one another by those numbers. He went in through a keyword index, which gave only one to four places for a term, and from a card found there he followed its references to others, often in a distant part of the box and on another subject. Luhmann (1981) wrote that such a box can tell its keeper something only if it can surprise him.</p>' +
-        '<p><b>▤ Keyword index</b> models that way through the Library. Its keywords are the Library’s subjects (the tags), any author of two works or more, and any word shared by two titles or more. A keyword gives up to four places: the key works and the most relevant first. Each card then refers to up to six others: for each of its keywords, the work under that keyword that has the most keywords the card lacks, so that a reference leads away from where the reader is. A card already visited is not offered again. The steps taken are listed above the cards, and a click on one goes back to it. <b>References →</b> under a card in a drawer starts from that card.</p>' +
+        '<p><b>▤ Keyword index</b> models that way through the Library. Its keywords are the Library’s subjects (the tags), any author of two works or more, and any word shared by two titles or more. A work by several authors is under each of them, and a person is one keyword however the name is written (with another script beside it, or given name first). A keyword gives up to four places: the key works and the most relevant first. Each card then refers to up to six others: for each of its keywords, the work under that keyword that has the most keywords the card lacks, so that a reference leads away from where the reader is. A card already visited is not offered again. The steps taken are listed above the cards, and a click on one goes back to it. <b>References →</b> under a card in a drawer starts from that card.</p>' +
         '<p>The model differs from Luhmann’s box in two ways. His cards were notes of his own, and here a card is a work, with the group’s notes on its back. He wrote each reference by hand; the Library’s records hold none, so these are worked out from subjects, titles and authors.</p>' +
-        '<p>The two cards shown, the one come from and the one arrived at, can be copied as a picture or saved as a PNG or a PDF. The whole thread exports to Word or Markdown with each work’s reference, how it was reached and its link, or goes into My notes.</p>' +
+        '<p>The two cards shown, the one come from and the one arrived at, can be copied as a picture or saved as a PNG or a PDF. The whole thread exports to Word or Markdown with each work’s reference, how it was reached and its link, or goes into My notes. <b>Share</b> gives a link that opens the Zettelkasten at the same keyword with the same cards followed, through your system’s share sheet or copied.</p>' +
         '<p class="hint">Luhmann, N. (1981) ‘Kommunikation mit Zettelkästen: Ein Erfahrungsbericht’, in Baier, H., Kepplinger, H. M. and Reumann, K. (eds) <i>Öffentliche Meinung und sozialer Wandel</i>. Opladen: Westdeutscher Verlag, pp. 222–228. Schmidt, J. F. K. (2018) ‘Niklas Luhmann’s Card Index: The Fabrication of Serendipity’, <i>Sociologica</i>, 12(1), pp. 53–60. doi: 10.6092/issn.1971-8853/8350.</p>'],
       ['Opening a work', ul([
         'Click a cover or a row: the record opens in a box over the bench, with its citation (<b>Copy</b> copies it), the file where you can read it, and a link to where it is published.',

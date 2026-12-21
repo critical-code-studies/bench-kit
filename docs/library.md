@@ -230,12 +230,13 @@ The drawer button beside the covers, the list and the notes shows the Library as
 
 **▤ Keyword index**, beside **Browse by**, models that way through the Library.
 
-- **Keywords:** the Library's subjects (the tags), any author of two works or more, and any word shared by two titles or more, unless it is in a fifth of all titles. Typing in the box narrows the list.
+- **Keywords:** the Library's subjects (the tags), any author of two works or more, and any word shared by two titles or more, unless it is in a fifth of all titles. A work by several authors is under each of them, and a person is one keyword however the name is written: with another script beside it (`Kuki, Shūzō 九鬼周造`), given name first, or with different accents. Typing in the box narrows the list.
 - **Places:** a keyword gives up to four cards, the key works and the most relevant first, on an index card of its own.
 - **References:** each card refers to up to six others. For each of the card's keywords it is the work under that keyword with the most keywords the card lacks, so that a reference leads away from where the reader is. A card already visited is not offered again.
 - **The thread:** the steps taken are listed above the cards, each reference with the keyword it went by, and a click on a step goes back to it. **References →** under the front card of a drawer starts a thread from that card.
 - **The pair:** the card come from and the card arrived at are shown side by side. **Copy as image**, **⤓ PNG** and **⤓ PDF** give the two as a picture, with a line saying how one led to the other.
 - **The whole thread:** **⤓ Word** and **⤓ Markdown** export it, each work with its reference, how it was reached and its link, and **＋ My notes** keeps it.
+- **Share:** a link that opens the Library's drawers and the Zettelkasten's box at the same keyword, with the same cards followed (`?tab=library&zk=…`). Where the browser has a share sheet it opens that, and otherwise the link is copied. A card since taken out of the Library ends the thread before it.
 
 The model differs from Luhmann's box in two ways. His cards were notes of his own, and here a card is a work, with the group's notes on its back. He wrote each reference by hand; a library's records hold none, so these are worked out from subjects, titles and authors. A bench leaves a keyword out of the index with `keywordsSkip` in its `library` setting, as words or regular expressions (`keywordsSkip: [/^openalex-/]`), for a tag a tool wrote.
 
