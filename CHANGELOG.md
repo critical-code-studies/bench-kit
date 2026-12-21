@@ -1,6 +1,6 @@
 # Changelog: bench-kit
 
-## Unreleased
+## 1.9.19 (2026-12-21)
 
 - **A shorter link to the Zettelkasten** (David: "shorten the share link"; the Kuki bench had noted `%253A`): Share encoded each part of a thread and joined them with commas, and the address then encoded the whole again, so a colon was written `%253A` and each comma `%2C`. The parts are now joined by `~`, which an address carries as it is, and are encoded once: `?tab=library&zk=w%3Aebersolt~STEVENS-2022` where 1.9.18 gave `?tab=library&zk=w%253Aebersolt%2CSTEVENS-2022%2C`. A link made by 1.9.18 still opens.
 - **The Zettelkasten's Browse by row is one line** (David, with a picture: "this is messy UI"): since 1.9.17 the Keyword index button did not fit beside the Browse by pills in the cabinet's width, and wrapped to a line of its own, pushed to the right. The row now runs across the cabinet and the tray, with the button after the pills and a divider between; the tray, or the hint where no drawer is open, starts level with the cabinet's top.
